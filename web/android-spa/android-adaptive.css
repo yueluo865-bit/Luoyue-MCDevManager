@@ -6,10 +6,10 @@
    ========================================================================== */
 
 :root {
-  --safe-top: 0px;
-  --safe-bottom: 0px;
-  --safe-left: 0px;
-  --safe-right: 0px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
 }
 
 html,
@@ -809,34 +809,403 @@ body {
     border-radius: 22px !important;
   }
 
-  /* Stacked Mailbox modal on phone */
-  .mailbox-modal-head,
-  .mailbox-filter-bar {
-    flex-wrap: wrap !important;
-    gap: 8px !important;
-    padding: 12px 14px !important;
+  /* Phone mailbox overrides handled below in dedicated <= 720px master-detail block */
+}
+
+/* ==================== PHONE MAILBOX: NATIVE MASTER-DETAIL (<= 720px) ====================
+   Full-screen Apple-Mail-style flow: clean full-width inbox list -> tap mail ->
+   full-screen reader with sticky "返回列表" back bar & Android hardware-back support. */
+@media (max-width: 720px) {
+  .mailbox-backdrop.is-mail-sheet {
+    padding: 0 !important;
+    display: flex !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    background: var(--apple-surface, #ffffff) !important;
+    backdrop-filter: none !important;
+  }
+
+  .mailbox-modal {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+
+  .mailbox-modal-head {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: calc(max(12px, var(--safe-top))) 16px 12px !important;
+    background: var(--apple-surface, #ffffff) !important;
+    border-bottom: 1px solid var(--apple-separator, rgba(60, 60, 67, 0.1)) !important;
+  }
+
+  .mailbox-modal-title {
+    padding-right: 44px !important;
+    gap: 10px !important;
+    min-height: 36px !important;
+  }
+
+  .mailbox-modal-title h2 {
+    font-size: 18px !important;
+    font-weight: 780 !important;
+    line-height: 1.2 !important;
+    letter-spacing: -0.015em !important;
+  }
+
+  .mailbox-modal-title small {
+    font-size: 12px !important;
+    margin-top: 2px !important;
+  }
+
+  .mailbox-close-btn {
+    position: absolute !important;
+    top: calc(max(12px, var(--safe-top)) + 1px) !important;
+    right: 14px !important;
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 999px !important;
+    background: var(--apple-canvas, #f2f2f7) !important;
+    border: 1px solid var(--surface-border, rgba(60, 60, 67, 0.1)) !important;
+    display: inline-grid !important;
+    place-items: center !important;
   }
 
   .mailbox-head-actions {
-    flex-wrap: wrap !important;
-    gap: 6px !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .mailbox-head-actions .panel-tool {
+    justify-content: center !important;
+    height: 34px !important;
+    padding: 0 8px !important;
+    font-size: 12px !important;
+    font-weight: 650 !important;
+    white-space: nowrap !important;
+    border-radius: 10px !important;
+    gap: 5px !important;
+  }
+
+  .mailbox-filter-bar {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 9px !important;
+    padding: 10px 14px 11px !important;
+    background: var(--apple-canvas, #f5f5f7) !important;
+    border-bottom: 1px solid var(--apple-separator, rgba(60, 60, 67, 0.1)) !important;
   }
 
   .mailbox-type-pills {
-    overflow-x: auto !important;
+    display: flex !important;
     flex-wrap: nowrap !important;
-    max-width: 100%;
-    padding-bottom: 2px;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    gap: 6px !important;
+    padding: 1px 0 !important;
+    margin: 0 -2px !important;
   }
 
+  .mailbox-type-pills::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .mailbox-type-pill {
+    flex: 0 0 auto !important;
+    height: 32px !important;
+    padding: 0 12px !important;
+    font-size: 12.5px !important;
+  }
+
+  .mailbox-search-group {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .mailbox-search-form {
+    order: 1 !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    height: 36px !important;
+    border-radius: 10px !important;
+    padding: 0 10px !important;
+  }
+
+  .mailbox-search-form input {
+    min-width: 0 !important;
+    width: 100% !important;
+    font-size: 13.5px !important;
+  }
+
+  .mailbox-unread-toggle {
+    order: 2 !important;
+    flex: 0 0 auto !important;
+    height: 36px !important;
+    padding: 0 10px !important;
+    border-radius: 10px !important;
+    border: 1px solid var(--surface-border, rgba(60, 60, 67, 0.14)) !important;
+    background: var(--apple-surface, #ffffff) !important;
+    font-size: 12px !important;
+    gap: 5px !important;
+  }
+
+  /* Master-detail body: show ONLY list by default */
   .mailbox-body {
-    grid-template-columns: 1fr !important;
-    grid-template-rows: minmax(170px, 42%) minmax(0, 1fr) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
   }
 
   .mailbox-list-pane {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
     border-right: 0 !important;
-    border-bottom: 1px solid var(--surface-border, rgba(60, 60, 67, 0.12)) !important;
+    border-bottom: 0 !important;
+    background: var(--apple-surface, #ffffff) !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding-bottom: calc(16px + var(--safe-bottom)) !important;
+  }
+
+  .mailbox-detail-pane {
+    display: none !important;
+  }
+
+  .mailbox-item {
+    padding: 14px 16px !important;
+    gap: 7px !important;
+    border-bottom: 1px solid var(--apple-separator, rgba(60, 60, 67, 0.09)) !important;
+    background: var(--apple-surface, #ffffff) !important;
+  }
+
+  .mailbox-item.is-unread {
+    background: rgba(0, 122, 255, 0.035) !important;
+  }
+
+  .mailbox-item:active {
+    background: rgba(0, 122, 255, 0.09) !important;
+  }
+
+  .mailbox-item-top {
+    font-size: 11.5px !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+
+  .mailbox-item-badge {
+    font-size: 11px !important;
+    padding: 2px 8px !important;
+    background: var(--apple-canvas, #f2f2f7) !important;
+  }
+
+  .mailbox-item-title {
+    font-size: 14.5px !important;
+    line-height: 1.45 !important;
+    -webkit-line-clamp: 2 !important;
+  }
+
+  .mailbox-item-chevron {
+    display: block !important;
+  }
+
+  .mailbox-load-more {
+    margin: 14px 16px !important;
+    height: 40px !important;
+    border-radius: 12px !important;
+    font-size: 13px !important;
+  }
+
+  /* Detail mode: hide inbox chrome & show full-screen reader */
+  .mailbox-modal.is-viewing-detail .mailbox-modal-head,
+  .mailbox-modal.is-viewing-detail .mailbox-filter-bar,
+  .mailbox-modal.is-viewing-detail .mailbox-list-pane {
+    display: none !important;
+  }
+
+  .mailbox-modal.is-viewing-detail .mailbox-detail-pane {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    background: var(--apple-surface, #ffffff) !important;
+  }
+
+  .mailbox-modal.is-viewing-detail .mailbox-article {
+    height: auto !important;
+    min-height: 100% !important;
+  }
+
+  .mailbox-modal.is-viewing-detail .mailbox-mobile-nav {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 10 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    padding: calc(max(10px, var(--safe-top))) 12px 10px !important;
+    background: var(--apple-surface, #ffffff) !important;
+    border-bottom: 1px solid var(--apple-separator, rgba(60, 60, 67, 0.1)) !important;
+  }
+
+  .mailbox-mobile-back {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    height: 36px !important;
+    padding: 0 10px 0 6px !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    color: var(--apple-blue, #007aff) !important;
+    font-size: 15px !important;
+    font-weight: 650 !important;
+    cursor: pointer !important;
+  }
+
+  .mailbox-mobile-back:active {
+    background: rgba(0, 122, 255, 0.1) !important;
+  }
+
+  .mailbox-mobile-del {
+    height: 32px !important;
+    padding: 0 11px !important;
+    border-radius: 9px !important;
+    font-size: 12.5px !important;
+    color: #dc2626 !important;
+    border-color: rgba(220, 38, 38, 0.22) !important;
+  }
+
+  .mailbox-desktop-del {
+    display: none !important;
+  }
+
+  .mailbox-article-head {
+    padding: 16px 16px 14px !important;
+    gap: 8px !important;
+  }
+
+  .mailbox-article-meta {
+    gap: 6px 10px !important;
+    font-size: 12px !important;
+    margin-bottom: 10px !important;
+  }
+
+  .mailbox-article-head h3 {
+    font-size: 18px !important;
+    font-weight: 780 !important;
+    line-height: 1.42 !important;
+    letter-spacing: -0.01em !important;
+  }
+
+  .mailbox-article-content {
+    display: flex !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 16px 16px calc(28px + var(--safe-bottom)) !important;
+    gap: 16px !important;
+  }
+
+  .mailbox-html-body {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    font-size: 15px !important;
+    line-height: 1.75 !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  .mailbox-html-body p {
+    margin: 0 0 12px !important;
+  }
+
+  .mailbox-html-body table {
+    display: block !important;
+    width: fit-content !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    border-collapse: collapse !important;
+    font-size: 13px !important;
+  }
+
+  .mailbox-html-body pre,
+  .mailbox-html-body code {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+  }
+
+  .mailbox-html-body img {
+    max-width: 100% !important;
+    height: auto !important;
+    border-radius: 10px !important;
+  }
+
+  .mailbox-extras {
+    display: flex !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 13px 14px !important;
+    border-radius: 12px !important;
+  }
+
+  .mailbox-extras a {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+    word-break: break-all !important;
+  }
+
+  .mailbox-extras a > svg {
+    margin-top: 3px !important;
+    flex: 0 0 auto !important;
+  }
+
+  .mailbox-modal .selftest-toast {
+    bottom: calc(18px + var(--safe-bottom)) !important;
+  }
+}
+
+/* Tablet portrait Mailbox: keep clean side-by-side split pane */
+@media (min-width: 721px) and (max-width: 899px) {
+  .mailbox-body {
+    grid-template-columns: minmax(235px, 270px) minmax(0, 1fr) !important;
+    grid-template-rows: 1fr !important;
+  }
+
+  .mailbox-list-pane {
+    border-right: 1px solid var(--apple-separator, rgba(60, 60, 67, 0.12)) !important;
+    border-bottom: 0 !important;
   }
 }
 
@@ -862,5 +1231,135 @@ body {
   .period-profit-action {
     width: 112px !important;
     white-space: nowrap !important;
+  }
+}
+
+/* ==================== ANDROID ON-DEMAND CHUNKER UI ==================== */
+.chunker-alert.is-android-optional {
+  background: rgba(0, 122, 255, 0.06) !important;
+  border-color: rgba(0, 122, 255, 0.24) !important;
+  color: var(--apple-ink, #1d1d1f) !important;
+  padding: 15px 16px !important;
+}
+
+.chunker-alert.is-android-optional > svg {
+  color: var(--apple-blue, #007aff);
+  margin-top: 2px;
+  flex: 0 0 auto;
+}
+
+.chunker-alert.is-android-optional .chunker-install-hint {
+  color: var(--apple-ink-secondary, #52525b) !important;
+  line-height: 1.6 !important;
+  margin-top: 10px !important;
+  font-size: 12px !important;
+}
+
+.chunker-alert.is-android-optional .chunker-install-hint strong {
+  display: inline !important;
+  font-size: inherit !important;
+  color: var(--apple-ink, #1d1d1f) !important;
+  font-weight: 700 !important;
+}
+
+.chunker-alert.is-android-optional .chunker-install-hint code {
+  background: rgba(0, 122, 255, 0.1) !important;
+  color: var(--apple-blue, #007aff) !important;
+  padding: 1px 5px !important;
+  border-radius: 5px !important;
+  font-size: 11px !important;
+}
+
+.chunker-android-deps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.chunker-android-deps span {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 650;
+  background: var(--apple-surface, #ffffff);
+  border: 1px solid var(--surface-border, rgba(60, 60, 67, 0.14));
+  color: var(--apple-ink-secondary, #52525b);
+}
+
+.chunker-android-deps span.is-ready {
+  background: rgba(22, 163, 74, 0.12);
+  border-color: rgba(22, 163, 74, 0.28);
+  color: #15803d;
+}
+
+.chunker-android-import-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.chunker-android-import-row .panel-tool {
+  height: 32px;
+  padding: 0 11px;
+  font-size: 12px;
+  border-radius: 9px;
+}
+
+.chunker-import-layout.is-single {
+  grid-template-columns: 1fr !important;
+}
+
+@media (max-width: 720px) {
+  .chunker-alert.is-android-optional {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  .chunker-alert.is-android-optional > svg {
+    display: none !important;
+  }
+
+  .chunker-env-alert-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+
+  .chunker-install-btn {
+    width: 100% !important;
+    justify-content: center !important;
+    min-height: 42px !important;
+    font-size: 13.5px !important;
+  }
+
+  .chunker-android-import-row {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .chunker-android-import-row .panel-tool {
+    justify-content: center !important;
+    white-space: nowrap !important;
+    height: 36px !important;
+    padding: 0 8px !important;
+    gap: 5px !important;
+    font-size: 12px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .chunker-import-layout {
+    grid-template-columns: 1fr !important;
+  }
+
+  .chunker-target-grid {
+    grid-template-columns: 1fr !important;
   }
 }

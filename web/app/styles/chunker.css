@@ -3174,7 +3174,25 @@
   background: var(--apple-blue, #007aff);
 }
 
+.mailbox-item-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mailbox-item-chevron {
+  display: none;
+  flex: 0 0 auto;
+  color: var(--apple-ink-muted, #8e8e93);
+  opacity: 0.7;
+  margin-top: 2px;
+}
+
 .mailbox-item-title {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
@@ -3223,6 +3241,17 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mailbox-desktop-del {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.mailbox-mobile-nav {
+  display: none;
 }
 
 .mailbox-article-head {
@@ -3254,8 +3283,12 @@
 
 .mailbox-article-content {
   padding: 18px 22px 24px;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 16px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .mailbox-html-body {
@@ -3264,6 +3297,45 @@
   line-height: 1.7;
   color: var(--apple-ink, #1d1d1f);
   word-break: break-word;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mailbox-html-body table {
+  display: block;
+  width: fit-content !important;
+  max-width: 100% !important;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-collapse: collapse;
+  margin: 12px 0;
+  border: 1px solid var(--surface-border, rgba(60, 60, 67, 0.16));
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+.mailbox-html-body th,
+.mailbox-html-body td {
+  padding: 7px 11px;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--apple-separator, rgba(60, 60, 67, 0.1));
+  border-right: 1px solid var(--apple-separator, rgba(60, 60, 67, 0.08));
+  text-align: left;
+}
+
+.mailbox-html-body th {
+  background: var(--apple-canvas, #f5f5f7);
+  font-weight: 700;
+}
+
+.mailbox-html-body tr:last-child td {
+  border-bottom: 0;
+}
+
+.mailbox-html-body th:last-child,
+.mailbox-html-body td:last-child {
+  border-right: 0;
 }
 
 .mailbox-html-body p {
@@ -3286,8 +3358,12 @@
   border-radius: var(--radius-subcard, 10px);
   background: var(--apple-canvas, #f5f5f7);
   border: 1px solid var(--surface-border, rgba(60, 60, 67, 0.12));
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .mailbox-extras strong {

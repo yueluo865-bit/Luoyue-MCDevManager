@@ -81,6 +81,11 @@ export interface ChunkerEngineStatus {
   fileManagerLabel: string;
   canPickNative: boolean;
   supportsModernSchema: boolean;
+  jreInstalled?: boolean;
+  jarInstalled?: boolean;
+  installedBytes?: number;
+  abiSupported?: boolean;
+  maxHeapMb?: number;
   error?: string;
 }
 

@@ -35,15 +35,17 @@ public class LocalAssetServer {
 
     private final AssetManager assets;
     private final SharedPreferences prefs;
+    private final ChunkerEngineServer chunkerServer;
     private final ExecutorService workers = Executors.newFixedThreadPool(24);
     private ServerSocket serverSocket;
     private Thread acceptThread;
     private volatile boolean running = false;
     private int port = 0;
 
-    public LocalAssetServer(Context context) {
+    public LocalAssetServer(Context context, ChunkerEngineServer chunkerServer) {
         this.assets = context.getAssets();
         this.prefs = context.getSharedPreferences(NetEaseHttpBridge.PREFS_NAME, Context.MODE_PRIVATE);
+        this.chunkerServer = chunkerServer;
     }
 
     public int start() throws IOException {
@@ -103,15 +105,14 @@ public class LocalAssetServer {
                 }
             }
 
-            int contentLength = 0;
+            long contentLength = 0L;
             String clVal = reqHeaders.get("content-length");
             if (clVal != null) {
                 try {
-                    contentLength = Math.max(0, Integer.parseInt(clVal));
+                    contentLength = Math.max(0L, Long.parseLong(clVal));
                 } catch (NumberFormatException ignored) {
                 }
             }
-            byte[] reqBody = contentLength > 0 ? readExact(in, contentLength) : new byte[0];
 
             String pathOnly = rawTarget;
             String queryStr = "";
@@ -120,6 +121,20 @@ public class LocalAssetServer {
                 pathOnly = rawTarget.substring(0, qIdx);
                 queryStr = rawTarget.substring(qIdx + 1);
             }
+
+            if (pathOnly.startsWith("/api/chunker/") && chunkerServer != null) {
+                s.setSoTimeout(300000);
+                if (chunkerServer.handleStreamingRoute(method, pathOnly, reqHeaders, in, contentLength, out)) {
+                    return;
+                }
+                int safeLen = (int) Math.min(contentLength, 16L * 1024L * 1024L);
+                byte[] reqBody = safeLen > 0 ? readExact(in, safeLen) : new byte[0];
+                chunkerServer.handleRoute(method, pathOnly, queryStr, reqBody, out);
+                return;
+            }
+
+            int safeLen = (int) Math.min(contentLength, 64L * 1024L * 1024L);
+            byte[] reqBody = safeLen > 0 ? readExact(in, safeLen) : new byte[0];
 
             if ("POST".equals(method) && "/__netease_proxy".equals(pathOnly)) {
                 handleNetEaseProxy(reqBody, out);

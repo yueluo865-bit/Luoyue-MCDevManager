@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.location.Address;
 import android.location.Geocoder;
@@ -18,6 +19,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.OpenableColumns;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -33,23 +35,43 @@ import android.widget.Toast;
 import org.json.JSONObject;
 
 import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends Activity {
     private static final int REQ_OFFICIAL_LOGIN = 1001;
     private static final int REQ_FILE_CHOOSER = 1002;
     private static final int REQ_LOCATION_PERMISSION = 1003;
+    private static final int REQ_CHUNKER_PICK = 1004;
 
+    public static final class PickedFileResult {
+        public boolean cancelled;
+        public String path;
+        public String displayName;
+        public String error;
+    }
+
+    private ChunkerEngineServer chunkerServer;
     private LocalAssetServer localServer;
+    private final Object pickLock = new Object();
+    private volatile CountDownLatch pendingPickLatch;
+    private volatile PickedFileResult pendingPickResult;
+    private final ExecutorService pickIoExecutor = Executors.newSingleThreadExecutor();
     private WebView webView;
     private NetEaseHttpBridge bridge;
     private ValueCallback<Uri[]> filePathCallback;
@@ -74,7 +96,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        localServer = new LocalAssetServer(this);
+        chunkerServer = new ChunkerEngineServer(this);
+        localServer = new LocalAssetServer(this, chunkerServer);
         int port;
         try {
             port = localServer.start();
@@ -529,6 +552,13 @@ public class MainActivity extends Activity {
             }
         });
 
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+            if (chunkerServer != null && chunkerServer.exportJobToDownloadsByUrl(url)) {
+                return;
+            }
+            Toast.makeText(this, "开始处理文件导出…", Toast.LENGTH_SHORT).show();
+        });
+
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
@@ -545,9 +575,123 @@ public class MainActivity extends Activity {
         startActivityForResult(intent, REQ_OFFICIAL_LOGIN);
     }
 
+    /**
+     * Opens Android SAF document picker and streams the selected file directly
+     * to app cache so large worlds / JRE archives never exhaust WebView RAM.
+     */
+    public PickedFileResult pickChunkerFileBlocking(String mode) {
+        synchronized (pickLock) {
+            if (pendingPickLatch != null) {
+                PickedFileResult busy = new PickedFileResult();
+                busy.error = "已有文件选择器正在打开，请先完成当前选择";
+                return busy;
+            }
+            CountDownLatch latch = new CountDownLatch(1);
+            pendingPickLatch = latch;
+            pendingPickResult = null;
+
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("*/*");
+                    intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
+                    String title = "jre".equalsIgnoreCase(mode)
+                            ? "选择 Android ARM64 Java 17 (.tar.xz)"
+                            : "jar".equalsIgnoreCase(mode)
+                            ? "选择 chunker-cli-*.jar"
+                            : "选择 Minecraft 世界压缩包 (.zip / .mcworld)";
+                    startActivityForResult(Intent.createChooser(intent, title), REQ_CHUNKER_PICK);
+                } catch (Exception e) {
+                    PickedFileResult err = new PickedFileResult();
+                    err.error = "无法打开系统文件选择器：" + e.getMessage();
+                    pendingPickResult = err;
+                    latch.countDown();
+                }
+            });
+
+            try {
+                boolean ok = latch.await(4, TimeUnit.MINUTES);
+                if (!ok) {
+                    PickedFileResult timeout = new PickedFileResult();
+                    timeout.cancelled = true;
+                    return timeout;
+                }
+                return pendingPickResult != null ? pendingPickResult : new PickedFileResult();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                PickedFileResult cancelled = new PickedFileResult();
+                cancelled.cancelled = true;
+                return cancelled;
+            } finally {
+                pendingPickLatch = null;
+                pendingPickResult = null;
+            }
+        }
+    }
+
+    private String queryDisplayName(Uri uri) {
+        String name = null;
+        try (Cursor c = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (idx >= 0) name = c.getString(idx);
+            }
+        } catch (Exception ignored) {
+        }
+        if (name == null || name.trim().isEmpty()) {
+            String seg = uri.getLastPathSegment();
+            if (seg != null) {
+                int slash = Math.max(seg.lastIndexOf('/'), seg.lastIndexOf(':'));
+                name = slash >= 0 ? seg.substring(slash + 1) : seg;
+            }
+        }
+        return (name == null || name.trim().isEmpty()) ? "selected-file.bin" : name.trim();
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_CHUNKER_PICK) {
+            CountDownLatch latch = pendingPickLatch;
+            if (latch == null) return;
+            if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+                PickedFileResult res = new PickedFileResult();
+                res.cancelled = true;
+                pendingPickResult = res;
+                latch.countDown();
+                return;
+            }
+            Uri uri = data.getData();
+            pickIoExecutor.execute(() -> {
+                PickedFileResult res = new PickedFileResult();
+                try {
+                    String displayName = queryDisplayName(uri);
+                    String safeName = ChunkerRuntimeManager.sanitizeFileName(displayName);
+                    File picksDir = new File(getCacheDir(), "chunker-picks");
+                    picksDir.mkdirs();
+                    File outFile = new File(picksDir, UUID.randomUUID().toString().substring(0, 8) + "_" + safeName);
+                    try (InputStream is = getContentResolver().openInputStream(uri);
+                         OutputStream os = new BufferedOutputStream(new FileOutputStream(outFile), 65536)) {
+                        if (is == null) throw new Exception("无法读取所选文件内容");
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while ((n = is.read(buf)) != -1) {
+                            os.write(buf, 0, n);
+                        }
+                        os.flush();
+                    }
+                    res.cancelled = false;
+                    res.path = outFile.getAbsolutePath();
+                    res.displayName = displayName;
+                } catch (Exception e) {
+                    res.error = "读取文件失败：" + e.getMessage();
+                }
+                pendingPickResult = res;
+                latch.countDown();
+            });
+            return;
+        }
         if (requestCode == REQ_FILE_CHOOSER) {
             if (filePathCallback != null) {
                 Uri[] results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
@@ -597,6 +741,14 @@ public class MainActivity extends Activity {
         LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         clearActiveLocationWait(lm);
         geoExecutor.shutdownNow();
+        pickIoExecutor.shutdownNow();
+        if (pendingPickLatch != null) {
+            PickedFileResult c = new PickedFileResult();
+            c.cancelled = true;
+            pendingPickResult = c;
+            pendingPickLatch.countDown();
+        }
+        if (chunkerServer != null) chunkerServer.shutdown();
         if (localServer != null) localServer.stop();
         if (webView != null) webView.destroy();
         super.onDestroy();

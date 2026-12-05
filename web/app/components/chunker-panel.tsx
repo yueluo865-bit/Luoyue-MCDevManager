@@ -488,12 +488,24 @@ export function ChunkerPanel({ active }: { active: boolean }) {
         engine?: ChunkerEngineStatus;
         writers?: ChunkerWriterOption[];
         localWorlds?: LocalMinecraftWorld[];
+        installState?: {
+          status: "idle" | "running" | "done" | "error";
+          phase: string;
+          message: string;
+          percent: number;
+          downloadedBytes: number;
+          totalBytes: number;
+          error?: string;
+        };
         error?: string;
       };
       if (payload.ok && payload.engine) {
         setEngine(payload.engine);
         if (payload.writers?.length) setDefaultWriters(payload.writers);
         if (payload.localWorlds) setLocalWorlds(payload.localWorlds);
+        if (payload.installState && payload.installState.status === "running") {
+          setEnvInstallState(payload.installState);
+        }
       }
     } catch {
       // ignore transient network errors
@@ -682,20 +694,20 @@ export function ChunkerPanel({ active }: { active: boolean }) {
     }
   }
 
-  async function inspectLocalPath(pathToInspect?: string) {
+  async function inspectLocalPath(pathToInspect?: string, displayName?: string) {
     const targetPath = (pathToInspect ?? localPathInput).trim();
     if (!targetPath) {
       setInspectError("请先输入或选择本地存档路径");
       return;
     }
-    setLocalPathInput(targetPath);
+    setLocalPathInput(displayName || targetPath);
     setIsInspecting(true);
     setInspectError("");
     try {
       const response = await fetch("/api/chunker/inspect", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ inputPath: targetPath }),
+        body: JSON.stringify({ inputPath: targetPath, displayName: displayName || undefined }),
         credentials: "same-origin",
       });
       const payload = (await response.json()) as {
@@ -726,6 +738,7 @@ export function ChunkerPanel({ active }: { active: boolean }) {
         ok?: boolean;
         cancelled?: boolean;
         path?: string;
+        displayName?: string;
         error?: string;
       };
       if (!data.ok) {
@@ -737,8 +750,8 @@ export function ChunkerPanel({ active }: { active: boolean }) {
       if (mode === "outputDir") {
         setLocalOutputDir(data.path);
       } else {
-        setLocalPathInput(data.path);
-        await inspectLocalPath(data.path);
+        setLocalPathInput(data.displayName || data.path);
+        await inspectLocalPath(data.path, data.displayName);
       }
     } catch (error) {
       const msg = error instanceof Error ? error.message : "打开选择器失败";
@@ -1048,6 +1061,100 @@ export function ChunkerPanel({ active }: { active: boolean }) {
     setFinderMessage("");
   }
 
+  async function handleAndroidLocalImport(kind: "jre" | "jar") {
+    try {
+      const pickRes = await fetch("/api/chunker/pick-local", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ mode: kind }),
+        credentials: "same-origin",
+      });
+      const pickData = (await pickRes.json()) as {
+        ok?: boolean;
+        cancelled?: boolean;
+        path?: string;
+        displayName?: string;
+        error?: string;
+      };
+      if (!pickData.ok) {
+        throw new Error(pickData.error || "无法打开系统文件选择器");
+      }
+      if (pickData.cancelled || !pickData.path) return;
+
+      setEnvInstallState({
+        status: "running",
+        phase: kind === "jre" ? "extracting-java" : "verifying",
+        message: kind === "jre" ? "正在导入并解压本地 Java 17 压缩包…" : "正在导入本地 Chunker JAR…",
+        percent: 12,
+        downloadedBytes: 0,
+        totalBytes: 0,
+      });
+
+      const res = await fetch("/api/chunker/install-env", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "import",
+          kind,
+          path: pickData.path,
+          displayName: pickData.displayName || "",
+        }),
+        credentials: "same-origin",
+      });
+      const payload = (await res.json()) as {
+        ok?: boolean;
+        state?: {
+          status: "idle" | "running" | "done" | "error";
+          phase: string;
+          message: string;
+          percent: number;
+          downloadedBytes: number;
+          totalBytes: number;
+          error?: string;
+        };
+        error?: string;
+      };
+      if (!res.ok || !payload.ok || !payload.state) {
+        throw new Error(payload.error || "启动本地导入失败");
+      }
+      setEnvInstallState(payload.state);
+      if (payload.state.status === "done") {
+        await loadStatus(true);
+      }
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : "本地导入失败";
+      setEnvInstallState({
+        status: "error",
+        phase: "error",
+        message: msg,
+        percent: 0,
+        downloadedBytes: 0,
+        totalBytes: 0,
+        error: msg,
+      });
+    }
+  }
+
+  async function handleAndroidSaveDownload() {
+    if (!job) return;
+    setFinderMessage("正在保存到系统下载目录…");
+    try {
+      const res = await fetch(`/api/chunker/job/${encodeURIComponent(job.jobId)}/download?save=1`, {
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      const data = (await res.json()) as { ok?: boolean; path?: string; error?: string };
+      if (data.ok) {
+        setFinderMessage(`已保存到：${data.path ?? "下载/Luoyue MCDevManager/"}`);
+      } else {
+        setFinderMessage(data.error || "保存失败");
+      }
+    } catch {
+      setFinderMessage("保存到系统下载目录失败");
+    }
+  }
+
+  const isAndroid = engine?.platform === "android";
   const isJobActive = Boolean(job && ["queued", "running", "packaging"].includes(job.status));
   const currentStep = !inspectResult ? 1 : job ? 3 : 2;
   const isSamePlatform = Boolean(inspectResult && inspectResult.detected.type === targetPlatform);
@@ -1104,33 +1211,80 @@ export function ChunkerPanel({ active }: { active: boolean }) {
       </div>
 
       {engine && !engine.available ? (
-        <div className="chunker-alert is-error chunker-env-alert" role="alert">
-          <AlertTriangle size={18} aria-hidden="true" />
+        <div
+          className={`chunker-alert ${isAndroid ? "is-android-optional" : "is-error"} chunker-env-alert`}
+          role="alert"
+        >
+          {isAndroid ? (
+            <Download size={18} aria-hidden="true" />
+          ) : (
+            <AlertTriangle size={18} aria-hidden="true" />
+          )}
           <div className="chunker-alert-body">
             <div className="chunker-env-alert-row">
               <div>
-                <strong>未检测到本地 Chunker 引擎</strong>
+                <strong>
+                  {isAndroid ? "按需下载 Chunker 引擎（可选 · 不占安装包体积）" : "未检测到本地 Chunker 引擎"}
+                </strong>
                 <p>{engine.error}</p>
+                {isAndroid && engine.abiSupported !== false ? (
+                  <div className="chunker-android-deps">
+                    <span className={engine.jreInstalled ? "is-ready" : ""}>
+                      {engine.jreInstalled ? "✓ " : ""}Java 17 ARM64（约 36 MB）
+                    </span>
+                    <span className={engine.jarInstalled ? "is-ready" : ""}>
+                      {engine.jarInstalled ? "✓ " : ""}Chunker CLI 1.21.0（约 30 MB）
+                    </span>
+                  </div>
+                ) : null}
               </div>
-              <button
-                type="button"
-                className="chunker-install-btn"
-                disabled={envInstallState?.status === "running"}
-                onClick={() => void handleAutoInstallEnv()}
-              >
-                {envInstallState?.status === "running" ? (
-                  <>
-                    <Loader2 size={14} className="is-spinning" aria-hidden="true" />
-                    正在自动下载安装（{envInstallState.percent}%）
-                  </>
-                ) : (
-                  <>
-                    <Download size={14} aria-hidden="true" />
-                    {envInstallState?.status === "error" ? "重试自动下载环境引擎" : "一键自动下载环境引擎"}
-                  </>
-                )}
-              </button>
+              {!isAndroid || engine.abiSupported !== false ? (
+                <button
+                  type="button"
+                  className="chunker-install-btn"
+                  disabled={envInstallState?.status === "running"}
+                  onClick={() => void handleAutoInstallEnv()}
+                >
+                  {envInstallState?.status === "running" ? (
+                    <>
+                      <Loader2 size={14} className="is-spinning" aria-hidden="true" />
+                      正在安装（{envInstallState.percent}%）
+                    </>
+                  ) : (
+                    <>
+                      <Download size={14} aria-hidden="true" />
+                      {envInstallState?.status === "error"
+                        ? "重试自动下载引擎"
+                        : isAndroid
+                          ? "一键下载所需组件（约 66 MB）"
+                          : "一键自动下载环境引擎"}
+                    </>
+                  )}
+                </button>
+              ) : null}
             </div>
+            {isAndroid && engine.abiSupported !== false ? (
+              <div className="chunker-android-import-row">
+                <button
+                  type="button"
+                  className="panel-tool"
+                  disabled={envInstallState?.status === "running"}
+                  onClick={() => void handleAndroidLocalImport("jre")}
+                >
+                  <FileArchive size={13} aria-hidden="true" />
+                  {engine.jreInstalled ? "重导 JRE (.tar.xz)" : "导入 JRE (.tar.xz)"}
+                </button>
+                <button
+                  type="button"
+                  className="panel-tool"
+                  disabled={envInstallState?.status === "running"}
+                  onClick={() => void handleAndroidLocalImport("jar")}
+                >
+                  <FileArchive size={13} aria-hidden="true" />
+                  {engine.jarInstalled ? "重导 Chunker JAR" : "导入 Chunker JAR"}
+                </button>
+              </div>
+            ) : null}
             {envInstallState && envInstallState.status !== "idle" ? (
               <div className="chunker-install-status">
                 <div className="chunker-install-meta">
@@ -1146,7 +1300,15 @@ export function ChunkerPanel({ active }: { active: boolean }) {
               </div>
             ) : (
               <p className="chunker-install-hint">
-                点击按钮将自动下载官方便携版 Java 17 运行时（约 40 MB）及缺失的引擎文件到 <code>.runtime/</code>，不改动系统环境变量。
+                {isAndroid ? (
+                  <>
+                    自动下载已开启 <strong>GitHub 官方源 + 镜像回退 + SHA-256 校验</strong>；若网络受限，也可手动导入 PojavLauncher Android ARM64 JRE 17 <code>.tar.xz</code> 与 <code>chunker-cli-1.21.0.jar</code>。
+                  </>
+                ) : (
+                  <>
+                    点击按钮将自动下载官方便携版 Java 17 运行时（约 40 MB）及缺失的引擎文件到 <code>.runtime/</code>，不改动系统环境变量。
+                  </>
+                )}
               </p>
             )}
           </div>
@@ -1155,7 +1317,7 @@ export function ChunkerPanel({ active }: { active: boolean }) {
 
       {/* STAGE 1: World Upload / Local Input */}
       {!inspectResult ? (
-        <div className="chunker-import-layout">
+        <div className={`chunker-import-layout ${isAndroid ? "is-single" : ""}`}>
           <div
             className={`chunker-dropzone ${isDragOver ? "is-dragover" : ""} ${isInspecting ? "is-busy" : ""}`}
             onDragOver={(e) => {
@@ -1188,19 +1350,38 @@ export function ChunkerPanel({ active }: { active: boolean }) {
                 <Upload size={28} aria-hidden="true" />
               )}
             </div>
-            <h3>{isInspecting ? "正在解析世界版本与设置…" : "拖放或上传世界压缩包"}</h3>
+            <h3>
+              {isInspecting
+                ? "正在解析世界版本与设置…"
+                : isAndroid
+                  ? "选择世界压缩包"
+                  : "拖放或上传世界压缩包"}
+            </h3>
             <p>支持 Java `.zip` / `.tar` 与基岩版 `.mcworld` / `.mctemplate` 存档包，自动识别版本与全部维度</p>
-            <button
-              type="button"
-              className="panel-tool primary-tool"
-              disabled={isInspecting || !engine?.available}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <FileArchive size={15} aria-hidden="true" />
-              选择世界压缩包
-            </button>
+            {isAndroid ? (
+              <button
+                type="button"
+                className="panel-tool primary-tool"
+                disabled={isInspecting || !engine?.available}
+                onClick={() => void handlePickNative("archive")}
+              >
+                <FileArchive size={15} aria-hidden="true" />
+                从系统文件选择世界压缩包
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="panel-tool primary-tool"
+                disabled={isInspecting || !engine?.available}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <FileArchive size={15} aria-hidden="true" />
+                选择世界压缩包
+              </button>
+            )}
           </div>
 
+          {!isAndroid ? (
           <div className="chunker-local-card">
             <div className="chunker-card-heading">
               <FolderOpen size={17} aria-hidden="true" />
@@ -1281,6 +1462,7 @@ export function ChunkerPanel({ active }: { active: boolean }) {
               </div>
             ) : null}
           </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -2170,18 +2352,30 @@ export function ChunkerPanel({ active }: { active: boolean }) {
                 {job.status === "done" ? (
                   <>
                     {job.downloadUrl ? (
-                      <a
-                        className="panel-tool primary-tool chunker-download-link"
-                        href={job.downloadUrl}
-                        download={job.archiveName}
-                      >
-                        <Download size={15} aria-hidden="true" />
-                        下载 {isBedrockWriterId(job.outputType) ? ".mcworld" : ".zip"}
-                        {job.archiveSize ? `（${formatByteSize(job.archiveSize)}）` : ""}
-                      </a>
+                      isAndroid ? (
+                        <button
+                          type="button"
+                          className="panel-tool primary-tool chunker-download-link"
+                          onClick={() => void handleAndroidSaveDownload()}
+                        >
+                          <Download size={15} aria-hidden="true" />
+                          保存到下载目录（{isBedrockWriterId(job.outputType) ? ".mcworld" : ".zip"}
+                          {job.archiveSize ? ` · ${formatByteSize(job.archiveSize)}` : ""}）
+                        </button>
+                      ) : (
+                        <a
+                          className="panel-tool primary-tool chunker-download-link"
+                          href={job.downloadUrl}
+                          download={job.archiveName}
+                        >
+                          <Download size={15} aria-hidden="true" />
+                          下载 {isBedrockWriterId(job.outputType) ? ".mcworld" : ".zip"}
+                          {job.archiveSize ? `（${formatByteSize(job.archiveSize)}）` : ""}
+                        </a>
+                      )
                     ) : null}
 
-                    {job.canRevealInFinder ? (
+                    {job.canRevealInFinder && !isAndroid ? (
                       <button
                         type="button"
                         className="panel-tool"

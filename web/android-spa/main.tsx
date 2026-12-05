@@ -74,6 +74,12 @@ function AndroidMobileNavOverlay() {
         openDialog.close();
         return true;
       }
+      // 2.5 If phone portrait Mailbox reader is open, step back to mail list first
+      const mailBackBtn = document.querySelector<HTMLButtonElement>(".mailbox-mobile-back");
+      if (mailBackBtn && mailBackBtn.offsetParent !== null) {
+        mailBackBtn.click();
+        return true;
+      }
       // 3. Close topmost open modal overlay (Mailbox, Account Center, Resource Detail, Release Editor, Lightbox, etc.)
       const closeButtons = Array.from(
         document.querySelectorAll<HTMLButtonElement>('button[aria-label^="关闭"]'),

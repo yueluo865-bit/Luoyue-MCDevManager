@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowLeft,
   CheckCheck,
+  ChevronRight,
   ExternalLink,
   Inbox,
   Loader2,
@@ -291,7 +293,7 @@ export function MailboxModal({
 
   return (
     <div
-      className="mailbox-backdrop"
+      className="mailbox-backdrop is-mail-sheet"
       role="dialog"
       aria-modal="true"
       aria-label="网易开发者官方邮件"
@@ -299,7 +301,7 @@ export function MailboxModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="mailbox-modal">
+      <div className={`mailbox-modal ${selectedMail ? "is-viewing-detail" : ""}`}>
         <header className="mailbox-modal-head">
           <div className="mailbox-modal-title">
             <Mail size={19} aria-hidden="true" />
@@ -351,7 +353,7 @@ export function MailboxModal({
             </button>
             <button
               type="button"
-              className="icon-button"
+              className="icon-button mailbox-close-btn"
               aria-label="关闭邮件窗口"
               onClick={onClose}
             >
@@ -463,7 +465,10 @@ export function MailboxModal({
                           </span>
                           <time>{formatShanghaiDateTime(mail.time)}</time>
                         </div>
-                        <strong className="mailbox-item-title">{mail.title}</strong>
+                        <div className="mailbox-item-row">
+                          <strong className="mailbox-item-title">{mail.title}</strong>
+                          <ChevronRight size={15} className="mailbox-item-chevron" aria-hidden="true" />
+                        </div>
                       </button>
                     );
                   })}
@@ -503,6 +508,27 @@ export function MailboxModal({
               </div>
             ) : (
               <article className="mailbox-article">
+                <div className="mailbox-mobile-nav">
+                  <button
+                    type="button"
+                    className="mailbox-mobile-back"
+                    aria-label="返回邮件列表"
+                    onClick={() => setSelectedMail(null)}
+                  >
+                    <ArrowLeft size={16} aria-hidden="true" />
+                    <span>返回列表</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="panel-tool mailbox-mobile-del"
+                    disabled={isMutating}
+                    onClick={() => void handleDeleteMails([selectedMail.id])}
+                    title="删除此邮件"
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
+                    删除
+                  </button>
+                </div>
                 <header className="mailbox-article-head">
                   <div>
                     <div className="mailbox-article-meta">
@@ -516,7 +542,7 @@ export function MailboxModal({
                   </div>
                   <button
                     type="button"
-                    className="panel-tool"
+                    className="panel-tool mailbox-desktop-del"
                     disabled={isMutating}
                     onClick={() => void handleDeleteMails([selectedMail.id])}
                     title="删除此邮件"

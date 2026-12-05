@@ -782,6 +782,19 @@ export function installAndroidApiBridge() {
       }
 
       if (pathname.startsWith("/api/chunker/")) {
+        // Real Android native ChunkerEngineServer running on LocalAssetServer (127.0.0.1)
+        if (typeof window !== "undefined" && (window as unknown as { AndroidBridge?: unknown }).AndroidBridge) {
+          return originalFetch(input, init);
+        }
+        try {
+          const nativeRes = await originalFetch(input, init);
+          const ct = nativeRes.headers.get("content-type") || "";
+          if (nativeRes.ok || ct.includes("application/json")) {
+            return nativeRes;
+          }
+        } catch {
+          // Fall through to static preview stub when inspecting assets/www outside Android WebView
+        }
         if (pathname === "/api/chunker/status") {
           return json({
             ok: true,
@@ -790,20 +803,25 @@ export function installAndroidApiBridge() {
               version: "--",
               jarPath: "",
               javaPath: "",
-              javaArch: "",
+              javaArch: "aarch64",
               mode: "unavailable",
               platform: "android",
-              osLabel: "Android",
-              fileManagerLabel: "文件管理",
-              canPickNative: false,
+              osLabel: "Android ARM64",
+              fileManagerLabel: "系统文件",
+              canPickNative: true,
               supportsModernSchema: true,
-              error: "存档转换依赖电脑端 Java 17 与 Chunker 本地引擎，请在 Windows / macOS 桌面版中使用。",
+              jreInstalled: false,
+              jarInstalled: false,
+              installedBytes: 0,
+              abiSupported: true,
+              maxHeapMb: 1536,
+              error: "为保持安装包精简，Chunker 引擎（Java 17 ARM64 约 36 MB + Chunker CLI 约 30 MB）采用按需下载；点击下方按钮或从手机本地导入后即可使用。",
             },
             writers: [],
             localWorlds: [],
           });
         }
-        return json({ ok: false, error: "该工具仅支持 Windows / macOS 桌面版" }, { status: 400 });
+        return json({ ok: false, error: "请在 Android 客户端内使用按需下载的 Chunker 引擎" }, { status: 400 });
       }
 
       if (pathname.startsWith("/api/selftest/")) {
