@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.os.Binder;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.Process;
@@ -43,11 +44,17 @@ public class ChunkerWorkerService extends Service {
     private static final String CHANNEL_ID = "luoyue_chunker_worker";
     private static final int NOTIF_ID = 2048;
 
+    private final IBinder binder = new Binder();
     private volatile boolean launched = false;
+    private volatile String fgsStatus = "bound";
 
     @Override
     public IBinder onBind(Intent intent) {
-        return null;
+        if (intent != null && intent.hasExtra(EXTRA_JOB_DIR)) {
+            fgsStatus = "bound-top";
+            launchFromIntent(intent);
+        }
+        return binder;
     }
 
     @Override
@@ -60,10 +67,12 @@ public class ChunkerWorkerService extends Service {
         String label = intent.getStringExtra(EXTRA_LABEL);
         if (label == null || label.isEmpty()) label = "正在运行 Chunker 存档引擎…";
         startAsForeground(label);
+        launchFromIntent(intent);
+        return START_NOT_STICKY;
+    }
 
-        if (launched) {
-            return START_NOT_STICKY;
-        }
+    private synchronized void launchFromIntent(Intent intent) {
+        if (launched) return;
         launched = true;
 
         final String jobDir = intent.getStringExtra(EXTRA_JOB_DIR);
@@ -74,7 +83,6 @@ public class ChunkerWorkerService extends Service {
         final int maxHeapMb = Math.max(384, Math.min(1280, intent.getIntExtra(EXTRA_MAX_HEAP_MB, 768)));
         final boolean lightweight = intent.getBooleanExtra(EXTRA_LIGHTWEIGHT, false);
 
-        // Write worker PID immediately so main process can monitor liveness & kill on cancel
         if (jobDir != null && !jobDir.isEmpty()) {
             writeTextQuiet(new File(jobDir, "worker.pid"), String.valueOf(Process.myPid()));
         }
@@ -82,7 +90,6 @@ public class ChunkerWorkerService extends Service {
         Thread jvmThread = new Thread(null, () -> runJvm(jobDir, jreDir, jarPath, initialReq, killJson, maxHeapMb, lightweight),
                 "chunker-jvm-boot", 2L * 1024L * 1024L);
         jvmThread.start();
-        return START_NOT_STICKY;
     }
 
     private void startAsForeground(String contentText) {
@@ -110,8 +117,9 @@ public class ChunkerWorkerService extends Service {
             } else {
                 startForeground(NOTIF_ID, notif);
             }
-        } catch (Throwable ignored) {
-            // Continue even if notification permission was denied on Android 13+
+            fgsStatus = "fgs-ok";
+        } catch (Throwable t) {
+            fgsStatus = "fgs-err:" + t.getClass().getSimpleName();
         }
     }
 
@@ -165,7 +173,9 @@ public class ChunkerWorkerService extends Service {
             ChunkerJvmBridge.nativeChdir(jobFolder.getCanonicalPath());
 
             String ldStatus = ChunkerJvmBridge.nativeSetLdLibraryPath(ldPath);
-            diag.append("[boot] ldPath=").append(ldStatus).append("\n");
+            diag.append("[boot] mode=").append(fgsStatus)
+                    .append(" sdk=").append(Build.VERSION.SDK_INT)
+                    .append(" ld=").append(ldStatus).append("\n");
 
             // Preload OpenJDK 17 shared libraries in dependency order (PojavLauncher pattern)
             File jliFile = new File(libDir, "libjli.so");
@@ -252,11 +262,13 @@ public class ChunkerWorkerService extends Service {
             vmOptions.add("-Dos.name=Linux");
             vmOptions.add("-Dos.version=Android-" + Build.VERSION.RELEASE);
             vmOptions.add("-Djdk.lang.Process.launchMechanism=FORK");
-            vmOptions.add("-XX:ReservedCodeCacheSize=64m");
-            vmOptions.add("-XX:CompressedClassSpaceSize=64m");
+            vmOptions.add("-Dsun.zip.disableMemoryMapping=true");
+            vmOptions.add("-XX:ReservedCodeCacheSize=48m");
+            vmOptions.add("-XX:CompressedClassSpaceSize=48m");
+            vmOptions.add("-XX:MaxMetaspaceSize=128m");
             if (lightweight) {
-                vmOptions.add("-Xms64m");
-                vmOptions.add("-Xmx512m");
+                vmOptions.add("-Xms32m");
+                vmOptions.add("-Xmx384m");
                 vmOptions.add("-XX:+UseSerialGC");
                 vmOptions.add("-XX:TieredStopAtLevel=1");
             } else {

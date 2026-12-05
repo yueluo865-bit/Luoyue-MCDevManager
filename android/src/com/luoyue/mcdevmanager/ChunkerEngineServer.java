@@ -2,13 +2,16 @@ package com.luoyue.mcdevmanager;
 
 import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
+import android.os.IBinder;
 import android.os.Process;
 import android.provider.MediaStore;
 import android.widget.Toast;
@@ -856,6 +859,7 @@ public final class ChunkerEngineServer {
             killObj.put("anonymousId", firstReq.optString("anonymousId", ""));
 
             Intent svc = new Intent(appContext, ChunkerWorkerService.class);
+            svc.setData(Uri.parse("chunker://job/" + System.nanoTime()));
             svc.putExtra(ChunkerWorkerService.EXTRA_JOB_DIR, workerDir.getAbsolutePath());
             svc.putExtra(ChunkerWorkerService.EXTRA_JRE_DIR, runtime.getJreDir().getAbsolutePath());
             svc.putExtra(ChunkerWorkerService.EXTRA_JAR_PATH, jar.getAbsolutePath());
@@ -865,11 +869,35 @@ public final class ChunkerEngineServer {
             svc.putExtra(ChunkerWorkerService.EXTRA_LIGHTWEIGHT, lightweight);
             svc.putExtra(ChunkerWorkerService.EXTRA_LABEL, notifLabel);
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                appContext.startForegroundService(svc);
-            } else {
-                appContext.startService(svc);
+            // Bind directly to foreground MainActivity so :chunker inherits TOP_APP priority (oom_adj=0)
+            // and is protected from HyperOS/Android aggressive background/low-battery service killers.
+            final ServiceConnection conn = new ServiceConnection() {
+                @Override
+                public void onServiceConnected(ComponentName name, IBinder service) {}
+                @Override
+                public void onServiceDisconnected(ComponentName name) {}
+            };
+            boolean bound = false;
+            try {
+                int bindFlags = Context.BIND_AUTO_CREATE | Context.BIND_IMPORTANT | Context.BIND_ABOVE_CLIENT;
+                bound = activity.bindService(svc, conn, bindFlags);
+            } catch (Throwable ignored) {
+                bound = false;
             }
+            if (!bound) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    appContext.startForegroundService(svc);
+                } else {
+                    appContext.startService(svc);
+                }
+            } else if (!lightweight) {
+                // Best-effort foreground notification for long-running world conversion
+                try {
+                    appContext.startService(svc);
+                } catch (Throwable ignored) {
+                }
+            }
+            final boolean wasBound = bound;
 
             long startMs = System.currentTimeMillis();
             long fileOffset = 0L;
@@ -979,11 +1007,15 @@ public final class ChunkerEngineServer {
                             workerDisappearedAt = System.currentTimeMillis();
                         } else if (System.currentTimeMillis() - workerDisappearedAt > 700L) {
                             if (exitFile.isFile()) continue;
+                            long elapsedMs = System.currentTimeMillis() - startMs;
                             String exitReason = queryHistoricalExitReason(appContext, workerPid);
+                            String logTail = readLogcatTail(workerPid);
                             String diagText = buildCrashDiagnostics("", stageFile, hsErrFile, stdoutFile, stderrFile);
                             StringBuilder sb = new StringBuilder("Chunker 独立进程异常终止");
+                            sb.append(" (").append(elapsedMs).append("ms)");
                             if (!exitReason.isEmpty()) sb.append(" [").append(exitReason).append("]");
                             if (!diagText.isEmpty()) sb.append("：").append(diagText);
+                            if (!logTail.isEmpty()) sb.append(" | logcat=[").append(logTail).append("]");
                             throw new IOException(sb.toString());
                         }
                     } else if (workerPid == null && System.currentTimeMillis() - startMs > 18_000L) {
@@ -997,6 +1029,12 @@ public final class ChunkerEngineServer {
                 try {
                     doneFlag.createNewFile();
                 } catch (Exception ignored) {
+                }
+                if (wasBound) {
+                    try {
+                        activity.unbindService(conn);
+                    } catch (Throwable ignored) {
+                    }
                 }
                 try {
                     appContext.stopService(new Intent(appContext, ChunkerWorkerService.class));
@@ -1607,7 +1645,15 @@ public final class ChunkerEngineServer {
                         default: r = "REASON_" + info.getReason(); break;
                     }
                     String desc = info.getDescription();
-                    return "android=" + r + " status=" + info.getStatus()
+                    long pssMb = info.getPss() / 1024L;
+                    long rssMb = info.getRss() / 1024L;
+                    String full = info.toString();
+                    String sub = "";
+                    Matcher sm = Pattern.compile("subreason=([^\\s]+(?:\\s*\\([^)]*\\))?)").matcher(full);
+                    if (sm.find()) sub = " sub=" + sm.group(1);
+                    return r + " sig=" + info.getStatus() + sub
+                            + " imp=" + info.getImportance()
+                            + " rss=" + rssMb + "M pss=" + pssMb + "M"
                             + " pid=" + info.getPid()
                             + (desc != null && !desc.trim().isEmpty() ? (" desc=" + desc.trim()) : "");
                 }
@@ -1615,6 +1661,39 @@ public final class ChunkerEngineServer {
         } catch (Throwable ignored) {
         }
         return "";
+    }
+
+    private static String readLogcatTail(int pid) {
+        java.lang.Process p = null;
+        try {
+            p = Runtime.getRuntime().exec(new String[]{"logcat", "-d", "-t", "20", "-v", "tag", "--pid=" + pid});
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            try (InputStream is = p.getInputStream()) {
+                byte[] buf = new byte[4096];
+                int n;
+                while ((n = is.read(buf)) != -1) {
+                    bos.write(buf, 0, n);
+                    if (bos.size() > 8192) break;
+                }
+            }
+            String raw = new String(bos.toByteArray(), StandardCharsets.UTF_8);
+            List<String> lines = new ArrayList<>();
+            for (String l : raw.split("\n")) {
+                String t = l.trim();
+                if (t.isEmpty() || t.startsWith("---------")) continue;
+                lines.add(t);
+            }
+            if (lines.isEmpty()) return "";
+            int from = Math.max(0, lines.size() - 5);
+            String joined = String.join(" ; ", lines.subList(from, lines.size()));
+            return joined.length() > 380 ? joined.substring(joined.length() - 380) : joined;
+        } catch (Throwable ignored) {
+            return "";
+        } finally {
+            if (p != null) {
+                try { p.destroy(); } catch (Throwable ignored) {}
+            }
+        }
     }
 
     private static String buildCrashDiagnostics(

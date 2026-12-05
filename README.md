@@ -32,7 +32,7 @@
 | **macOS 桌面 App** | `Luoyue-MCDevManager-macOS-arm64-v1.0.4.dmg` | ~163 MB | Apple Silicon（M 系列芯片）Mac；内置原生登录窗口与 7-Zip/FFmpeg 引擎，开箱即用 |
 | **Windows x64 App** | `Luoyue-MCDevManager-Windows-x64-v1.0.4.zip` | ~178 MB | 标准 Intel / AMD 64 位 Windows 10/11；免安装，解压后双击 `Luoyue MCDevManager.exe` 即用 |
 | **Windows ARM64 App** | `Luoyue-MCDevManager-Windows-arm64-v1.0.4.zip` | ~178 MB | **Apple Silicon Mac 上的 Parallels / VMware Windows 11 ARM 虚拟机**及骁龙 ARM 笔记本（原生零转译） |
-| **Android 手机/平板 APK** | `Luoyue-MCDevManager-Android-v2.0.7.apk` | ~3.2 MB | Android ARM64 手机与平板；支持按需下载 Chunker 存档转换、竖屏全屏邮件阅读、原生官方扫码/短信登录、本地定位天气 |
+| **Android 手机/平板 APK** | `Luoyue-MCDevManager-Android-v2.0.8.apk` | ~3.2 MB | Android ARM64 手机与平板；支持按需下载 Chunker 存档转换、竖屏全屏邮件阅读、原生官方扫码/短信登录、本地定位天气 |
 | **Web 本地开源版** | `Luoyue-MCDevManager-Web-v1.0.0.zip` | ~165 MB | macOS / Windows / Linux 通用；内置便携 Node.js，双击脚本即可在 `http://localhost:3000` 运行 |
 
 ### 安装注意事项

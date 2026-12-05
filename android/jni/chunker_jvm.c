@@ -405,8 +405,50 @@ static void *direct_jvm_thread(void *arg) {
         _exit(20);
     }
 
-    set_stage("find_Messenger_class");
-    jclass mainCls = (*hsEnv)->FindClass(hsEnv, da->mainClass);
+    set_stage("find_java_String");
+    jclass strCls = (*hsEnv)->FindClass(hsEnv, "java/lang/String");
+    if (!strCls || (*hsEnv)->ExceptionCheck(hsEnv)) {
+        char exMsg[420];
+        describe_java_exception(hsEnv, exMsg, sizeof(exMsg));
+        da->wctx->finished = 1;
+        fflush(stdout);
+        fflush(stderr);
+        write_exit_json(g_exit_path, 21, exMsg);
+        _exit(21);
+    }
+
+    set_stage("get_sys_classloader");
+    jclass clCls = (*hsEnv)->FindClass(hsEnv, "java/lang/ClassLoader");
+    jmethodID getSysCl = clCls ? (*hsEnv)->GetStaticMethodID(hsEnv, clCls, "getSystemClassLoader", "()Ljava/lang/ClassLoader;") : NULL;
+    jobject sysCl = getSysCl ? (*hsEnv)->CallStaticObjectMethod(hsEnv, clCls, getSysCl) : NULL;
+    if (!sysCl || (*hsEnv)->ExceptionCheck(hsEnv)) {
+        char exMsg[420];
+        describe_java_exception(hsEnv, exMsg, sizeof(exMsg));
+        da->wctx->finished = 1;
+        fflush(stdout);
+        fflush(stderr);
+        write_exit_json(g_exit_path, 21, exMsg);
+        _exit(21);
+    }
+
+    set_stage("load_Messenger_noinit");
+    jclass classCls = (*hsEnv)->FindClass(hsEnv, "java/lang/Class");
+    jmethodID forNameMid = (*hsEnv)->GetStaticMethodID(
+        hsEnv, classCls, "forName", "(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;");
+    jstring dotName = (*hsEnv)->NewStringUTF(hsEnv, "com.hivemc.chunker.cli.messenger.Messenger");
+    jclass mainCls = (jclass)(*hsEnv)->CallStaticObjectMethod(hsEnv, classCls, forNameMid, dotName, JNI_FALSE, sysCl);
+    if (!mainCls || (*hsEnv)->ExceptionCheck(hsEnv)) {
+        char exMsg[420];
+        describe_java_exception(hsEnv, exMsg, sizeof(exMsg));
+        da->wctx->finished = 1;
+        fflush(stdout);
+        fflush(stderr);
+        write_exit_json(g_exit_path, 21, exMsg);
+        _exit(21);
+    }
+
+    set_stage("init_Messenger_clinit");
+    mainCls = (jclass)(*hsEnv)->CallStaticObjectMethod(hsEnv, classCls, forNameMid, dotName, JNI_TRUE, sysCl);
     if (!mainCls || (*hsEnv)->ExceptionCheck(hsEnv)) {
         char exMsg[420];
         describe_java_exception(hsEnv, exMsg, sizeof(exMsg));
@@ -429,7 +471,6 @@ static void *direct_jvm_thread(void *arg) {
         _exit(22);
     }
 
-    jclass strCls = (*hsEnv)->FindClass(hsEnv, "java/lang/String");
     jobjectArray emptyArgs = (*hsEnv)->NewObjectArray(hsEnv, 0, strCls, NULL);
 
     set_stage("running_Messenger_main");
