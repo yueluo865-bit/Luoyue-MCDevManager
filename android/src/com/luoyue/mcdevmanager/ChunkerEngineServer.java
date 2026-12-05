@@ -13,6 +13,7 @@ import android.os.Build;
 import android.os.Environment;
 import android.os.IBinder;
 import android.os.Process;
+import android.os.RemoteException;
 import android.provider.MediaStore;
 import android.widget.Toast;
 
@@ -45,6 +46,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
@@ -870,12 +872,30 @@ public final class ChunkerEngineServer {
             svc.putExtra(ChunkerWorkerService.EXTRA_LABEL, notifLabel);
 
             // Bind directly to foreground MainActivity so :chunker inherits TOP_APP priority (oom_adj=0)
-            // and is protected from HyperOS/Android aggressive background/low-battery service killers.
+            // and track real process death via kernel Binder DeathRecipient (NOT /proc/<pid>, which
+            // MagicOS/EMUI hides across processes and causes false-positive kills after ~840ms!).
+            final AtomicBoolean binderConnected = new AtomicBoolean(false);
+            final AtomicBoolean binderDead = new AtomicBoolean(false);
             final ServiceConnection conn = new ServiceConnection() {
                 @Override
-                public void onServiceConnected(ComponentName name, IBinder service) {}
+                public void onServiceConnected(ComponentName name, IBinder service) {
+                    binderConnected.set(true);
+                    if (service != null) {
+                        try {
+                            service.linkToDeath(() -> binderDead.set(true), 0);
+                        } catch (RemoteException e) {
+                            binderDead.set(true);
+                        }
+                    }
+                }
                 @Override
-                public void onServiceDisconnected(ComponentName name) {}
+                public void onServiceDisconnected(ComponentName name) {
+                    binderDead.set(true);
+                }
+                @Override
+                public void onBindingDied(ComponentName name) {
+                    binderDead.set(true);
+                }
             };
             boolean bound = false;
             try {
@@ -983,6 +1003,10 @@ public final class ChunkerEngineServer {
                     }
 
                     if (exitFile.isFile()) {
+                        // Re-drain stdout once in case Messenger emitted response right before exiting
+                        if (stdoutFile.isFile() && stdoutFile.length() > fileOffset) {
+                            continue;
+                        }
                         String exitRaw = readFileText(exitFile).trim();
                         String err = "";
                         String stage = "";
@@ -995,31 +1019,38 @@ public final class ChunkerEngineServer {
                         } catch (Exception ignored) {
                         }
                         String diagText = buildCrashDiagnostics(stage, stageFile, hsErrFile, stdoutFile, stderrFile);
+                        String logTail = workerPid != null ? readLogcatTail(workerPid) : "";
                         StringBuilder sb = new StringBuilder();
                         sb.append("Chunker 引擎进程退出（code ").append(code).append("）");
                         if (!err.isEmpty()) sb.append("：").append(err);
                         if (!diagText.isEmpty()) sb.append(" | ").append(diagText);
+                        if (!logTail.isEmpty()) sb.append(" | logcat=[").append(logTail).append("]");
                         throw new IOException(sb.toString());
                     }
 
-                    if (workerPid != null && !new File("/proc/" + workerPid).exists()) {
+                    boolean confirmedDead = wasBound
+                            ? binderDead.get()
+                            : (workerPid != null && !new File("/proc/" + workerPid).exists());
+
+                    if (confirmedDead) {
                         if (workerDisappearedAt == 0L) {
                             workerDisappearedAt = System.currentTimeMillis();
-                        } else if (System.currentTimeMillis() - workerDisappearedAt > 700L) {
+                        } else if (System.currentTimeMillis() - workerDisappearedAt > 500L) {
+                            if (stdoutFile.isFile() && stdoutFile.length() > fileOffset) continue;
                             if (exitFile.isFile()) continue;
                             long elapsedMs = System.currentTimeMillis() - startMs;
-                            String exitReason = queryHistoricalExitReason(appContext, workerPid);
-                            String logTail = readLogcatTail(workerPid);
+                            String exitReason = workerPid != null ? queryHistoricalExitReason(appContext, workerPid) : "";
+                            String logTail = workerPid != null ? readLogcatTail(workerPid) : "";
                             String diagText = buildCrashDiagnostics("", stageFile, hsErrFile, stdoutFile, stderrFile);
                             StringBuilder sb = new StringBuilder("Chunker 独立进程异常终止");
-                            sb.append(" (").append(elapsedMs).append("ms)");
+                            sb.append(" (").append(elapsedMs).append("ms, curPid=").append(workerPid).append(")");
                             if (!exitReason.isEmpty()) sb.append(" [").append(exitReason).append("]");
                             if (!diagText.isEmpty()) sb.append("：").append(diagText);
                             if (!logTail.isEmpty()) sb.append(" | logcat=[").append(logTail).append("]");
                             throw new IOException(sb.toString());
                         }
-                    } else if (workerPid == null && System.currentTimeMillis() - startMs > 18_000L) {
-                        throw new IOException("无法拉起 Chunker 后台进程，请确认系统未禁止应用后台服务");
+                    } else if (workerPid == null && !binderConnected.get() && System.currentTimeMillis() - startMs > 18_000L) {
+                        throw new IOException("无法拉起 Chunker 后台进程，请在系统「应用启动管理」中允许本应用关联启动与后台活动");
                     }
 
                     Thread.sleep(140L);
@@ -1045,7 +1076,7 @@ public final class ChunkerEngineServer {
                     jobExecutor.execute(() -> {
                         try {
                             Thread.sleep(1200L);
-                            if (new File("/proc/" + pidToClean).exists()) {
+                            if (!binderDead.get()) {
                                 Process.killProcess(pidToClean);
                             }
                         } catch (Throwable ignored) {
@@ -1624,12 +1655,9 @@ public final class ChunkerEngineServer {
             ActivityManager am = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
             if (am == null) return "";
             List<ApplicationExitInfo> list = am.getHistoricalProcessExitReasons(ctx.getPackageName(), pid, 4);
-            if (list == null || list.isEmpty()) {
-                list = am.getHistoricalProcessExitReasons(ctx.getPackageName(), 0, 5);
-            }
-            if (list == null) return "";
+            if (list == null || list.isEmpty()) return "";
             for (ApplicationExitInfo info : list) {
-                if (info.getPid() == pid || (info.getProcessName() != null && info.getProcessName().endsWith(":chunker"))) {
+                if (info.getPid() == pid) {
                     String r;
                     switch (info.getReason()) {
                         case ApplicationExitInfo.REASON_EXIT_SELF: r = "EXIT_SELF"; break;
@@ -1666,14 +1694,14 @@ public final class ChunkerEngineServer {
     private static String readLogcatTail(int pid) {
         java.lang.Process p = null;
         try {
-            p = Runtime.getRuntime().exec(new String[]{"logcat", "-d", "-t", "20", "-v", "tag", "--pid=" + pid});
+            p = Runtime.getRuntime().exec(new String[]{"logcat", "-d", "-t", "60", "-v", "tag", "--pid=" + pid});
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
             try (InputStream is = p.getInputStream()) {
                 byte[] buf = new byte[4096];
                 int n;
                 while ((n = is.read(buf)) != -1) {
                     bos.write(buf, 0, n);
-                    if (bos.size() > 8192) break;
+                    if (bos.size() > 16384) break;
                 }
             }
             String raw = new String(bos.toByteArray(), StandardCharsets.UTF_8);
@@ -1681,7 +1709,12 @@ public final class ChunkerEngineServer {
             for (String l : raw.split("\n")) {
                 String t = l.trim();
                 if (t.isEmpty() || t.startsWith("---------")) continue;
-                lines.add(t);
+                if (t.contains("avc: granted")) continue;
+                if (t.startsWith("E/") || t.startsWith("F/") || t.startsWith("A/")
+                        || t.contains("DEBUG") || t.contains("libc") || t.contains("ChunkerJvm")
+                        || t.contains("Fatal") || t.contains("SIG")) {
+                    lines.add(t);
+                }
             }
             if (lines.isEmpty()) return "";
             int from = Math.max(0, lines.size() - 5);

@@ -240,15 +240,25 @@ static void fatal_signal_handler(int sig, siginfo_t *info, void *ucontext) {
                 pos = append_hex(buf, sizeof(buf), pos, (uintptr_t)info->si_addr);
             }
 #if defined(__aarch64__)
+            uintptr_t pc = 0;
             if (ucontext) {
                 ucontext_t *uc = (ucontext_t *)ucontext;
-                uintptr_t pc = (uintptr_t)uc->uc_mcontext.pc;
+                pc = (uintptr_t)uc->uc_mcontext.pc;
                 pos = append_str(buf, sizeof(buf), pos, " pc=");
                 pos = append_hex(buf, sizeof(buf), pos, pc);
+            }
+#endif
+            /* Flush async-signal-safe crash record BEFORE calling dladdr() */
+            size_t safeEnd = pos;
+            pos = append_str(buf, sizeof(buf), pos, "\"}\n");
+            write_all_fd(fd, buf, pos);
+#if defined(__aarch64__)
+            if (pc != 0) {
                 Dl_info dli;
                 if (dladdr((void *)pc, &dli) && dli.dli_fname) {
                     const char *base = strrchr(dli.dli_fname, '/');
                     base = base ? (base + 1) : dli.dli_fname;
+                    pos = safeEnd;
                     pos = append_str(buf, sizeof(buf), pos, " in ");
                     pos = append_str(buf, sizeof(buf), pos, base);
                     pos = append_str(buf, sizeof(buf), pos, "+");
@@ -258,11 +268,12 @@ static void fatal_signal_handler(int sig, siginfo_t *info, void *ucontext) {
                         pos = append_str(buf, sizeof(buf), pos, dli.dli_sname);
                         pos = append_str(buf, sizeof(buf), pos, ")");
                     }
+                    pos = append_str(buf, sizeof(buf), pos, "\"}\n");
+                    lseek(fd, 0, SEEK_SET);
+                    write_all_fd(fd, buf, pos);
                 }
             }
 #endif
-            pos = append_str(buf, sizeof(buf), pos, "\"}\n");
-            write_all_fd(fd, buf, pos);
             close(fd);
         }
     }
