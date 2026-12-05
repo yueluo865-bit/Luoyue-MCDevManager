@@ -1,0 +1,34 @@
+# Dependencies & runtimes
+node_modules/
+.runtime/
+.cache/
+
+# Build outputs
+web/dist/
+web/.next/
+web/.wrangler/
+web/outputs/
+desktop/out/
+desktop/tools/node_modules/
+android/build/
+android/assets/www/
+release/
+
+# Secrets, signing keys & environment files
+.env
+.env.*
+*.keystore
+*.jks
+*.pem
+*.key
+*.p12
+
+# Logs & OS junk
+*.log
+.DS_Store
+Thumbs.db
+*.dmg
+*.apk
+*.zip
+*.tar.gz
+*.tar.xz

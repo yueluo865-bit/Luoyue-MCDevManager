@@ -1,0 +1,3031 @@
+/* ==========================================================================
+   Multi-Paradigm UI Design Systems + Apple Palette Branches
+   Switchable in Settings with live preview & zero CSS background gradients.
+   ========================================================================== */
+
+/* ---------- Settings Dialog (Appearance, Dark Mode, UI Style & Stats) ---------- */
+
+.sidebar-settings-button {
+  padding: 0 10px;
+  border-radius: 10px;
+}
+
+.sidebar-settings-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sidebar-settings-pill {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(120, 120, 128, 0.12);
+  color: var(--apple-ink-secondary, #636366);
+  white-space: nowrap;
+}
+
+:root[data-theme="dark"] .sidebar-settings-pill {
+  background: rgba(255, 255, 255, 0.1);
+  color: #c7c7d0;
+}
+
+@media (max-width: 960px) and (min-width: 761px) {
+  .sidebar-settings-pill {
+    display: none;
+  }
+}
+
+.income-settings-dialog {
+  width: min(820px, calc(100vw - 28px));
+  height: min(680px, calc(100dvh - 36px));
+  max-height: min(86dvh, 760px);
+  padding: 0;
+  border-radius: 20px;
+  border: 1px solid var(--apple-separator-strong, rgba(60, 60, 67, 0.14));
+  background: var(--apple-surface, #f5f5f7);
+  color: var(--apple-ink, #1d1d1f);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.24);
+  overflow: hidden;
+}
+
+.income-settings-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-height: min(86dvh, 760px);
+}
+
+.income-settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding: 16px 22px 14px;
+  background: var(--panel, #ffffff);
+  border-bottom: 1px solid var(--apple-separator, rgba(60, 60, 67, 0.1));
+  flex: 0 0 auto;
+}
+
+.settings-header-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.income-settings-header h2,
+.income-settings-header h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+
+.income-settings-subtitle {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--apple-ink-muted, #8e8e93);
+}
+
+.settings-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 22px 22px;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+}
+
+.settings-group {
+  display: grid;
+  gap: 8px;
+}
+
+.settings-section {
+  display: grid;
+  gap: 10px;
+}
+
+.settings-section + .settings-section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--apple-separator);
+}
+
+.settings-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.settings-section-title,
+.settings-section-head > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--apple-ink, #1d1d1f);
+}
+
+.settings-section-head small {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--apple-ink-muted, #8e8e93);
+}
+
+.settings-card {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--apple-separator, rgba(60, 60, 67, 0.1));
+  background: var(--panel, #ffffff);
+}
+
+.settings-sub-divider {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--apple-separator, rgba(60, 60, 67, 0.1));
+}
+
+.settings-inline-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.settings-inline-head span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--apple-ink, #1d1d1f);
+}
+
+.settings-inline-head small {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--apple-ink-muted, #8e8e93);
+}
+
+/* 3-way Theme Mode Segmented Control */
+.settings-theme-segment {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(120, 120, 128, 0.1);
+}
+
+.settings-theme-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--apple-ink-secondary, #52525b);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.settings-theme-option:hover {
+  color: var(--apple-ink, #1d1d1f);
+}
+
+.settings-theme-option.is-selected {
+  background: #ffffff;
+  color: var(--apple-ink, #1d1d1f);
+  border-color: rgba(60, 60, 67, 0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* Toggle Switch Row (Lobby Stats) */
+.settings-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.settings-toggle-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.settings-toggle-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-toggle-title-line strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--apple-ink, #1d1d1f);
+}
+
+.settings-state-tag {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(120, 120, 128, 0.14);
+  color: var(--apple-ink-secondary, #636366);
+}
+
+.settings-state-tag.is-on {
+  background: rgba(0, 122, 255, 0.14);
+  color: var(--apple-blue, #007aff);
+}
+
+.settings-toggle-copy small {
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--apple-ink-muted, #6e6e73);
+}
+
+.settings-pill-switch {
+  position: relative;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(120, 120, 128, 0.28);
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+
+.settings-pill-switch.is-on {
+  background: var(--apple-blue, #007aff);
+}
+
+.settings-pill-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+  transition: transform 0.16s ease;
+}
+
+.settings-pill-switch.is-on .settings-pill-thumb {
+  transform: translateX(18px);
+}
+
+.settings-ratio-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.settings-ratio-copy strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--apple-ink, #1d1d1f);
+}
+
+.settings-ratio-copy small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--apple-ink-muted, #6e6e73);
+}
+
+.income-settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 22px;
+  background: var(--panel, #ffffff);
+  border-top: 1px solid var(--apple-separator, rgba(60, 60, 67, 0.1));
+}
+
+.income-settings-error {
+  margin: 0 22px 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(255, 59, 48, 0.1);
+  color: #c43a35;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+:root[data-theme="dark"] .income-settings-dialog {
+  background: #141416;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f2f2f7;
+}
+
+:root[data-theme="dark"] .income-settings-header,
+:root[data-theme="dark"] .income-settings-actions,
+:root[data-theme="dark"] .settings-card {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+:root[data-theme="dark"] .settings-theme-segment {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="dark"] .settings-theme-option {
+  color: #b1b1bb;
+}
+
+:root[data-theme="dark"] .settings-theme-option.is-selected {
+  background: #2c2c2e;
+  color: #f5f5f7;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+:root[data-theme="dark"] .settings-toggle-title-line strong,
+:root[data-theme="dark"] .settings-ratio-copy strong,
+:root[data-theme="dark"] .settings-section-title,
+:root[data-theme="dark"] .settings-inline-head span {
+  color: #f5f5f7;
+}
+
+:root[data-theme="dark"] .settings-state-tag {
+  background: rgba(255, 255, 255, 0.1);
+  color: #bcbcc5;
+}
+
+:root[data-theme="dark"] .settings-state-tag.is-on {
+  background: rgba(10, 132, 255, 0.22);
+  color: #75baff;
+}
+
+:root[data-theme="dark"] .settings-pill-switch {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+:root[data-theme="dark"] .settings-pill-switch.is-on {
+  background: var(--apple-blue, #0a84ff);
+}
+
+.ui-style-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ui-style-card {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--apple-separator-strong);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--apple-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ui-style-card:hover {
+  border-color: var(--apple-blue);
+  background: #ffffff;
+}
+
+.ui-style-card.is-selected {
+  border-color: var(--apple-blue);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.14);
+}
+
+/* Structural Mini-Window Previews */
+.ui-style-mini {
+  position: relative;
+  display: grid;
+  grid-template-rows: 9px 1fr;
+  width: 60px;
+  height: 42px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ui-style-mini-top {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px;
+}
+
+.ui-style-mini-top i {
+  display: block;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+}
+
+.ui-style-mini-body {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: 4px;
+  padding: 3px 4px 4px;
+}
+
+.ui-style-mini-nav {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  padding: 3px 2px;
+}
+
+.ui-style-mini-nav i {
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+}
+
+.ui-style-mini-nav i:last-child {
+  opacity: 0.3;
+}
+
+.ui-style-mini-cards {
+  display: grid;
+  gap: 3px;
+}
+
+.ui-style-mini-card {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  padding: 3px 4px;
+}
+
+.ui-style-mini-card i {
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+}
+
+.ui-style-mini-card i:last-child {
+  width: 62%;
+  opacity: 0.45;
+}
+
+/* Preview 1: Apple macOS */
+.ui-style-mini.is-apple {
+  border-radius: 9px;
+  background: #f5f5f7;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+.ui-style-mini.is-apple .ui-style-mini-top { background: rgba(255, 255, 255, 0.85); }
+.ui-style-mini.is-apple .ui-style-mini-top i { background: #c7c7cc; }
+.ui-style-mini.is-apple .ui-style-mini-nav { background: #ffffff; border-radius: 5px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+.ui-style-mini.is-apple .ui-style-mini-nav i { background: #007aff; }
+.ui-style-mini.is-apple .ui-style-mini-card { background: #ffffff; border-radius: 5px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
+.ui-style-mini.is-apple .ui-style-mini-card i { background: #007aff; }
+
+/* Preview 2: Windows 11 Fluent */
+.ui-style-mini.is-windows {
+  border-radius: 5px;
+  background: #f3f3f3;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+}
+.ui-style-mini.is-windows .ui-style-mini-top { background: #f3f3f3; border-bottom: 1px solid rgba(0, 0, 0, 0.08); }
+.ui-style-mini.is-windows .ui-style-mini-top i { border-radius: 1px; background: #8a8a8a; }
+.ui-style-mini.is-windows .ui-style-mini-body { padding: 0; gap: 0; }
+.ui-style-mini.is-windows .ui-style-mini-nav { background: #ececec; border-right: 1px solid rgba(0, 0, 0, 0.08); padding: 4px 3px; }
+.ui-style-mini.is-windows .ui-style-mini-nav i:first-child { background: #005fb8; border-radius: 1px; width: 3px; height: 7px; }
+.ui-style-mini.is-windows .ui-style-mini-nav i:last-child { background: #666; border-radius: 1px; }
+.ui-style-mini.is-windows .ui-style-mini-cards { padding: 4px; }
+.ui-style-mini.is-windows .ui-style-mini-card { background: #ffffff; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.09); border-bottom-color: rgba(0, 0, 0, 0.18); }
+.ui-style-mini.is-windows .ui-style-mini-card i { background: #005fb8; border-radius: 1px; }
+
+/* Preview 3: Windows 7 Aero Glass */
+.ui-style-mini.is-win7 {
+  border-radius: 4px;
+  background: #d9ecfa;
+  border: 1px solid #4879aa;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85);
+}
+.ui-style-mini.is-win7 .ui-style-mini-top {
+  background: #9ccaf2;
+  box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.45);
+  border-bottom: 1px solid rgba(52, 98, 148, 0.45);
+}
+.ui-style-mini.is-win7 .ui-style-mini-top i { background: #ffffff; opacity: 0.9; }
+.ui-style-mini.is-win7 .ui-style-mini-nav {
+  background: rgba(226, 241, 253, 0.88);
+  border: 1px solid rgba(78, 128, 178, 0.45);
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+.ui-style-mini.is-win7 .ui-style-mini-nav i { background: #1d78c8; border-radius: 2px; }
+.ui-style-mini.is-win7 .ui-style-mini-card {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #8eb3d8;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+.ui-style-mini.is-win7 .ui-style-mini-card i { background: #19a83c; border-radius: 1px; }
+
+/* Preview 4: Google Material You (M3) */
+.ui-style-mini.is-material {
+  border-radius: 11px;
+  background: #eff3f8;
+  border: 1px solid rgba(11, 87, 208, 0.1);
+}
+.ui-style-mini.is-material .ui-style-mini-top { background: #eff3f8; }
+.ui-style-mini.is-material .ui-style-mini-top i { background: #a8c7fa; }
+.ui-style-mini.is-material .ui-style-mini-nav { background: transparent; padding: 2px; }
+.ui-style-mini.is-material .ui-style-mini-nav i:first-child { background: #c2e7ff; height: 6px; border-radius: 999px; }
+.ui-style-mini.is-material .ui-style-mini-nav i:last-child { background: #747775; }
+.ui-style-mini.is-material .ui-style-mini-card { background: #ffffff; border-radius: 8px; }
+.ui-style-mini.is-material .ui-style-mini-card i { background: #0b57d0; }
+
+/* Preview 5: Neo-Brutalism */
+.ui-style-mini.is-brutalist {
+  border-radius: 3px;
+  background: #fffdf5;
+  border: 2px solid #111111;
+  box-shadow: 2px 2px 0 #111111;
+}
+.ui-style-mini.is-brutalist .ui-style-mini-top { background: #ffbe0b; border-bottom: 1.5px solid #111111; }
+.ui-style-mini.is-brutalist .ui-style-mini-top i { background: #111111; border-radius: 0; }
+.ui-style-mini.is-brutalist .ui-style-mini-nav { background: #ffffff; border: 1.5px solid #111111; border-radius: 2px; }
+.ui-style-mini.is-brutalist .ui-style-mini-nav i { background: #111111; border-radius: 0; }
+.ui-style-mini.is-brutalist .ui-style-mini-card { background: #ffffff; border: 1.5px solid #111111; border-radius: 2px; box-shadow: 1.5px 1.5px 0 #111111; }
+.ui-style-mini.is-brutalist .ui-style-mini-card i { background: #2563eb; border-radius: 0; }
+
+/* Preview 6: Pro Terminal */
+.ui-style-mini.is-terminal {
+  border-radius: 2px;
+  background: #0d1117;
+  border: 1px solid #30363d;
+}
+.ui-style-mini.is-terminal .ui-style-mini-top { background: #161b22; border-bottom: 1px solid #30363d; }
+.ui-style-mini.is-terminal .ui-style-mini-top i { background: #38bdf8; border-radius: 0; }
+.ui-style-mini.is-terminal .ui-style-mini-body { padding: 0; gap: 0; }
+.ui-style-mini.is-terminal .ui-style-mini-nav { background: #11161f; border-right: 1px solid #30363d; padding: 4px 2px; }
+.ui-style-mini.is-terminal .ui-style-mini-nav i { background: #22c55e; border-radius: 0; }
+.ui-style-mini.is-terminal .ui-style-mini-cards { padding: 3px; }
+.ui-style-mini.is-terminal .ui-style-mini-card { background: #161b22; border: 1px solid #30363d; border-radius: 1px; }
+.ui-style-mini.is-terminal .ui-style-mini-card i { background: #38bdf8; border-radius: 0; }
+
+/* Preview 7: Minecraft OreUI Block Style */
+.ui-style-card.is-featured-mc {
+  grid-column: 1 / -1;
+}
+
+.ui-style-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ui-style-mc-badge {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 2px;
+  background: #3c8527;
+  color: #ffffff;
+  border: 1px solid #1e1e1f;
+  box-shadow: inset 0 1px 0 #6cc349, inset 0 -1px 0 #1d4d13;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.ui-style-mini.is-mc {
+  border-radius: 0;
+  background: #e6e2d5;
+  border: 2px solid #1e1e1f;
+  box-shadow: 2px 2px 0 rgba(30, 30, 31, 0.35);
+}
+.ui-style-mini.is-mc .ui-style-mini-top {
+  background: #3b2d22;
+  border-bottom: 2px solid #3c8527;
+  box-shadow: inset 0 1px 0 #5b4636;
+}
+.ui-style-mini.is-mc .ui-style-mini-top i { border-radius: 0; background: #6cc349; }
+.ui-style-mini.is-mc .ui-style-mini-top i:nth-child(2) { background: #f2c12e; }
+.ui-style-mini.is-mc .ui-style-mini-top i:nth-child(3) { background: #36d1dc; }
+.ui-style-mini.is-mc .ui-style-mini-body { padding: 2px; gap: 3px; }
+.ui-style-mini.is-mc .ui-style-mini-nav {
+  background: #d6d3c8;
+  border: 1px solid #1e1e1f;
+  box-shadow: inset 1px 1px 0 #f4f2eb, inset -1px -1px 0 #9f9b8e;
+  border-radius: 0;
+}
+.ui-style-mini.is-mc .ui-style-mini-nav i { background: #3c8527; border-radius: 0; }
+.ui-style-mini.is-mc .ui-style-mini-nav i:last-child { background: #5a584f; opacity: 0.55; }
+.ui-style-mini.is-mc .ui-style-mini-card {
+  background: #f4f3ee;
+  border: 1px solid #2b2b2f;
+  border-radius: 0;
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #c6c2b4;
+}
+.ui-style-mini.is-mc .ui-style-mini-card i { background: #1e8f7e; border-radius: 0; }
+.ui-style-mini.is-mc .ui-style-mini-card i:last-child { background: #d69800; opacity: 0.9; }
+
+.ui-style-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ui-style-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ui-style-name-row strong {
+  font-size: 13.5px;
+  font-weight: 750;
+  color: var(--apple-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-style-check {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--apple-blue);
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.ui-style-meta small {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--apple-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Apple Palette Sub-Picker */
+.apple-palette-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.apple-palette-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1.5px solid var(--apple-separator-strong);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.76);
+  color: var(--apple-ink-secondary);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.apple-palette-pill:hover {
+  border-color: var(--apple-blue);
+  background: #ffffff;
+  color: var(--apple-ink);
+}
+
+.apple-palette-pill.is-selected {
+  border-color: var(--apple-blue);
+  background: #ffffff;
+  color: var(--apple-ink);
+  box-shadow: 0 0 0 2.5px rgba(0, 122, 255, 0.14);
+}
+
+.apple-palette-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(0, 0, 0, 0.12);
+  flex-shrink: 0;
+}
+
+:root[data-theme="dark"] .ui-style-card,
+:root[data-theme="dark"] .apple-palette-pill {
+  background: rgba(44, 44, 46, 0.65);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e5e5ea;
+}
+
+:root[data-theme="dark"] .ui-style-card:hover,
+:root[data-theme="dark"] .ui-style-card.is-selected,
+:root[data-theme="dark"] .apple-palette-pill:hover,
+:root[data-theme="dark"] .apple-palette-pill.is-selected {
+  background: #2c2c2e;
+  border-color: var(--apple-blue);
+}
+
+:root[data-theme="dark"] .ui-style-name-row strong {
+  color: #f5f5f7;
+}
+
+@media (max-width: 520px) {
+  .ui-style-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   UNIFIED BUTTON & CONTROL SYSTEM (Apple Default + All Branches/Systems)
+   Ensures zero visual discrepancy between Settings, Panels, Overview & Dark Mode
+   ========================================================================== */
+
+.income-settings-actions {
+  gap: 10px;
+}
+
+.income-settings-actions button {
+  min-height: 36px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
+}
+
+.income-settings-actions .income-settings-cancel {
+  border: 1px solid var(--apple-separator-strong);
+  background: var(--glass-pill-fill);
+  color: var(--apple-ink-secondary);
+  box-shadow: var(--control-shadow);
+}
+
+.income-settings-actions .income-settings-cancel:hover {
+  background: #ffffff;
+  color: var(--apple-ink);
+}
+
+.income-settings-actions .income-settings-save {
+  border: 0;
+  background: var(--apple-blue);
+  color: var(--apple-primary-ink, #ffffff);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.36), 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+.income-settings-actions .income-settings-save:hover {
+  background: var(--apple-blue-hover);
+}
+
+:root[data-theme="dark"] .income-settings-actions .income-settings-cancel {
+  background: #2c2c2e;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e5e5ea;
+}
+
+:root[data-theme="dark"] .income-settings-actions .income-settings-cancel:hover {
+  background: #3a3a3c;
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .income-settings-actions .income-settings-save,
+:root[data-theme="dark"] :is(.panel-tool.primary-tool, .panel-action-group .panel-tool.primary-tool, .primary-action),
+:root[data-theme="dark"] .period-profit-card:hover .period-profit-action,
+:root[data-theme="dark"] .analysis-metric-tabs button.is-active,
+:root[data-theme="dark"] .theme-toggle-track {
+  background: var(--apple-blue);
+  border-color: var(--apple-blue);
+  color: var(--apple-primary-ink, #ffffff);
+}
+
+:root[data-theme="dark"] :is(.panel-tool.primary-tool:hover:not(:disabled), .panel-action-group .panel-tool.primary-tool:hover:not(:disabled), .primary-action:hover:not(:disabled), .income-settings-actions .income-settings-save:hover) {
+  background: var(--apple-blue-hover);
+  border-color: var(--apple-blue-hover);
+}
+
+/* Uniform button sizing in panel toolbars & community filters */
+.community-filters .panel-tool,
+.reply-box .panel-tool {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+}
+
+/* Shared Accent Rules for All Apple Palette Branches (100% Unified Apple Controls) */
+:root[data-apple-palette] :is(.panel-tool.primary-tool, .panel-action-group .panel-tool.primary-tool, .primary-action, .income-settings-actions .income-settings-save) {
+  background: var(--apple-blue);
+  border-color: var(--apple-blue);
+  color: var(--apple-primary-ink, #ffffff);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.34), 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+:root[data-apple-palette] :is(.panel-tool.primary-tool:hover:not(:disabled), .panel-action-group .panel-tool.primary-tool:hover:not(:disabled), .primary-action:hover:not(:disabled), .income-settings-actions .income-settings-save:hover) {
+  background: var(--apple-blue-hover);
+  border-color: var(--apple-blue-hover);
+  color: var(--apple-primary-ink, #ffffff);
+}
+
+:root[data-apple-palette] .period-profit-action {
+  color: var(--apple-blue-hover);
+}
+
+:root[data-apple-palette] .period-profit-card:hover .period-profit-action {
+  background: var(--apple-blue);
+  border-color: var(--apple-blue);
+  color: var(--apple-primary-ink, #ffffff);
+}
+
+:root[data-apple-palette] .nav-button.is-active {
+  background: var(--apple-blue-soft);
+  color: var(--apple-blue-hover);
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+
+:root[data-apple-palette] .nav-button.is-active strong,
+:root[data-apple-palette] .nav-button.is-active > svg,
+:root[data-apple-palette] .stream-row.stream-button.is-selected .stream-title-row strong,
+:root[data-apple-palette] .stream-row.stream-button.is-selected .stream-share-pct,
+:root[data-apple-palette] .reply-disclosure > summary {
+  color: var(--apple-blue-hover);
+}
+
+:root[data-apple-palette] .stream-row.stream-button.is-selected {
+  background: var(--apple-blue-soft);
+  box-shadow: inset 0 0 0 1px var(--apple-blue);
+}
+
+:root[data-apple-palette] .period-switcher button.is-active,
+:root[data-apple-palette] .period-switcher button[data-status="pending-settlement"].is-active {
+  border-color: var(--apple-blue);
+  box-shadow: 0 0 0 3px var(--apple-blue-soft), var(--card-shadow);
+}
+
+:root[data-apple-palette] .analysis-metric-tabs button.is-active {
+  background: var(--apple-blue);
+  border-color: var(--apple-blue);
+  color: var(--apple-primary-ink, #ffffff);
+}
+
+/* ==========================================================================
+   APPLE STYLE PALETTE BRANCHES (data-apple-palette under default Apple style)
+   ========================================================================== */
+
+/* Apple Branch 2: 精工黑白 */
+:root[data-apple-palette="linear"] {
+  --apple-canvas: #fafafa;
+  --apple-surface: #ffffff;
+  --apple-ink: #111111;
+  --apple-ink-secondary: #3f3f46;
+  --apple-ink-muted: #71717a;
+  --apple-blue: #18181b;
+  --apple-blue-hover: #27272a;
+  --apple-blue-soft: rgba(24, 24, 27, 0.08);
+  --apple-primary-ink: #ffffff;
+  --surface-border: rgba(0, 0, 0, 0.09);
+  --background: #fafafa;
+  --panel: #ffffff;
+  --ink: #111111;
+  --muted: #71717a;
+}
+
+:root[data-apple-palette="linear"][data-theme="dark"] {
+  --apple-canvas: #09090b;
+  --apple-surface: #111113;
+  --apple-ink: #fafafa;
+  --apple-ink-secondary: #d4d4d8;
+  --apple-ink-muted: #8e8e98;
+  --apple-blue: #e4e4e7;
+  --apple-blue-hover: #ffffff;
+  --apple-blue-soft: rgba(255, 255, 255, 0.11);
+  --apple-primary-ink: #09090b;
+  --background: #09090b;
+  --panel: #111113;
+}
+
+/* Apple Branch 3: 暖纸书卷 */
+:root[data-apple-palette="warm"] {
+  --apple-canvas: #f5f1e8;
+  --apple-surface: #fffdf8;
+  --apple-ink: #241e18;
+  --apple-ink-secondary: #4e4439;
+  --apple-ink-muted: #827566;
+  --apple-separator: rgba(92, 74, 52, 0.1);
+  --apple-separator-strong: rgba(92, 74, 52, 0.18);
+  --apple-blue: #c85a32;
+  --apple-blue-hover: #a84824;
+  --apple-blue-soft: rgba(200, 90, 50, 0.11);
+  --apple-primary-ink: #ffffff;
+  --surface-border: rgba(92, 74, 52, 0.12);
+  --glass-fill: rgba(245, 241, 232, 0.86);
+  --glass-pill-fill: rgba(255, 253, 248, 0.92);
+  --glass-sheet-fill: rgba(255, 253, 248, 0.95);
+  --background: #f5f1e8;
+  --panel: #fffdf8;
+  --ink: #241e18;
+  --muted: #827566;
+}
+
+:root[data-apple-palette="warm"] .utility-bar { background: rgba(245, 241, 232, 0.88); }
+:root[data-apple-palette="warm"] .sidebar { background: rgba(255, 253, 248, 0.88); border-color: rgba(92, 74, 52, 0.12); }
+:root[data-apple-palette="warm"] :is(.metric-card, .period-profit-list, .period-profit-card, .misc-group-card, .profit-summary, .realtime-totals-band, .realtime-detail-layout, .order-detail-panel, .order-detail-head, .period-hero-sheet, .module-income-scroll, .analysis-selector-card, .analysis-chart-card, .analysis-module-card, .message-list, .message-row, .period-switcher button) { background: #fffdf8; }
+:root[data-apple-palette="warm"] :is(.realtime-list-pane, .period-hero-sheet .period-composition-card, .order-detail-head .order-detail-stats, .misc-group-head, .message-list h3) { background: #f9f6ef; }
+
+:root[data-apple-palette="warm"][data-theme="dark"] {
+  --apple-canvas: #161310;
+  --apple-surface: #201c17;
+  --apple-ink: #f4eee4;
+  --apple-ink-secondary: #d4cabd;
+  --apple-ink-muted: #9b8f80;
+  --apple-blue: #e0754d;
+  --apple-blue-hover: #f39a79;
+  --apple-blue-soft: rgba(224, 117, 77, 0.18);
+  --apple-primary-ink: #ffffff;
+  --background: #161310;
+  --panel: #201c17;
+}
+:root[data-apple-palette="warm"][data-theme="dark"] .utility-bar { background: rgba(22, 19, 16, 0.88); }
+:root[data-apple-palette="warm"][data-theme="dark"] .sidebar { background: rgba(32, 28, 23, 0.88); }
+:root[data-apple-palette="warm"][data-theme="dark"] :is(.metric-card, .period-profit-list, .period-profit-card, .misc-group-card, .profit-summary, .realtime-totals-band, .realtime-detail-layout, .order-detail-panel, .order-detail-head, .period-hero-sheet, .module-income-scroll, .analysis-selector-card, .analysis-chart-card, .analysis-module-card, .message-list, .message-row, .period-switcher button) { background: #201c17; }
+:root[data-apple-palette="warm"][data-theme="dark"] :is(.realtime-list-pane, .period-hero-sheet .period-composition-card, .order-detail-head .order-detail-stats, .misc-group-head, .message-list h3) { background: #1a1713; }
+
+/* Apple Branch 4: 方块绿宝石 */
+:root[data-apple-palette="minecraft"] {
+  --apple-canvas: #edf2ec;
+  --apple-surface: #ffffff;
+  --apple-ink: #18231b;
+  --apple-ink-secondary: #37483b;
+  --apple-ink-muted: #657669;
+  --apple-blue: #1b9e4b;
+  --apple-blue-hover: #147e3b;
+  --apple-blue-soft: rgba(27, 158, 75, 0.12);
+  --apple-primary-ink: #ffffff;
+  --surface-border: rgba(34, 62, 40, 0.13);
+  --background: #edf2ec;
+  --panel: #ffffff;
+}
+:root[data-apple-palette="minecraft"] .utility-bar { background: rgba(237, 242, 236, 0.88); }
+:root[data-apple-palette="minecraft"][data-theme="dark"] {
+  --apple-canvas: #101511;
+  --apple-surface: #182019;
+  --apple-blue: #34d068;
+  --apple-blue-hover: #5ae287;
+  --apple-blue-soft: rgba(52, 208, 104, 0.18);
+  --apple-primary-ink: #072211;
+  --background: #101511;
+  --panel: #182019;
+}
+:root[data-apple-palette="minecraft"][data-theme="dark"] .utility-bar { background: rgba(16, 21, 17, 0.88); }
+:root[data-apple-palette="minecraft"][data-theme="dark"] .sidebar { background: rgba(24, 32, 25, 0.88); }
+
+/* Apple Branch 5: 北欧极光 */
+:root[data-apple-palette="nord"] {
+  --apple-canvas: #eceff4;
+  --apple-surface: #f8fafc;
+  --apple-ink: #2e3440;
+  --apple-ink-secondary: #434c5e;
+  --apple-ink-muted: #6c7a93;
+  --apple-blue: #4c78a8;
+  --apple-blue-hover: #3b638f;
+  --apple-blue-soft: rgba(76, 120, 168, 0.13);
+  --apple-primary-ink: #ffffff;
+  --surface-border: rgba(76, 86, 106, 0.14);
+  --background: #eceff4;
+  --panel: #f8fafc;
+}
+:root[data-apple-palette="nord"] .utility-bar { background: rgba(236, 239, 244, 0.88); }
+:root[data-apple-palette="nord"] .sidebar { background: rgba(248, 250, 252, 0.88); }
+:root[data-apple-palette="nord"][data-theme="dark"] {
+  --apple-canvas: #242933;
+  --apple-surface: #2e3440;
+  --apple-ink: #eceff4;
+  --apple-ink-secondary: #d8dee9;
+  --apple-ink-muted: #9aa7bd;
+  --apple-blue: #88c0d0;
+  --apple-blue-hover: #a3d3e0;
+  --apple-blue-soft: rgba(136, 192, 208, 0.18);
+  --apple-primary-ink: #16222c;
+  --background: #242933;
+  --panel: #2e3440;
+}
+:root[data-apple-palette="nord"][data-theme="dark"] .utility-bar { background: rgba(36, 41, 51, 0.88); }
+:root[data-apple-palette="nord"][data-theme="dark"] .sidebar { background: rgba(46, 52, 64, 0.9); }
+:root[data-apple-palette="nord"][data-theme="dark"] :is(.metric-card, .period-profit-list, .period-profit-card, .misc-group-card, .profit-summary, .realtime-totals-band, .realtime-detail-layout, .order-detail-panel, .order-detail-head, .period-hero-sheet, .module-income-scroll, .analysis-selector-card, .analysis-chart-card, .analysis-module-card, .message-list, .message-row, .period-switcher button) { background: #2e3440; }
+:root[data-apple-palette="nord"][data-theme="dark"] :is(.realtime-list-pane, .period-hero-sheet .period-composition-card, .order-detail-head .order-detail-stats, .misc-group-head, .message-list h3) { background: #272d38; }
+
+/* ==========================================================================
+   UI SYSTEM 2: WINDOWS 11 FLUENT (WinUI 3 Mica · Docked NavView · Left Bar)
+   ========================================================================== */
+
+:root[data-ui-style="windows"] {
+  --font-sans: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --apple-canvas: #f3f3f3;
+  --apple-surface: #ffffff;
+  --apple-ink: #1a1a1a;
+  --apple-ink-secondary: #454545;
+  --apple-ink-muted: #616161;
+  --apple-separator: rgba(0, 0, 0, 0.065);
+  --apple-separator-strong: rgba(0, 0, 0, 0.14);
+  --apple-blue: #005fb8;
+  --apple-blue-hover: #004e98;
+  --apple-blue-soft: rgba(0, 95, 184, 0.1);
+  --surface-border: rgba(0, 0, 0, 0.075);
+  --surface-border-hover: rgba(0, 0, 0, 0.14);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --card-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.07);
+  --radius-card: 8px;
+  --radius-subcard: 6px;
+  --radius-control: 4px;
+  --radius-pill: 5px;
+  --glass-fill: rgba(243, 243, 243, 0.92);
+  --glass-pill-fill: rgba(255, 255, 255, 0.88);
+  --glass-sheet-fill: rgba(249, 249, 249, 0.96);
+  --glass-bevel: inset 0 0 0 1px rgba(0, 0, 0, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.16);
+  --focus-ring: 0 0 0 2px #1a1a1a;
+  --background: #f3f3f3;
+  --panel: #ffffff;
+  --ink: #1a1a1a;
+  --muted: #616161;
+  --line: rgba(0, 0, 0, 0.08);
+}
+
+:root[data-ui-style="windows"] .utility-bar {
+  background: #f3f3f3;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.075);
+}
+
+:root[data-ui-style="windows"] .utility-context,
+:root[data-ui-style="windows"] .topbar-actions,
+:root[data-ui-style="windows"] .panel-action-group {
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.075), inset 0 -1px 0 rgba(0, 0, 0, 0.14);
+}
+
+/* Flush Docked WinUI NavigationView */
+:root[data-ui-style="windows"] .sidebar {
+  margin: 0;
+  width: 220px;
+  height: calc(100vh - 56px);
+  border-radius: 0;
+  border: 0;
+  border-right: 1px solid rgba(0, 0, 0, 0.075);
+  background: #f3f3f3;
+  box-shadow: none;
+  padding: 12px 8px 14px;
+}
+
+:root[data-ui-style="windows"] .account-card {
+  border-radius: 6px;
+  padding: 10px 8px;
+}
+
+/* Signature Windows 11 Left 3px Vertical Pill Indicator */
+:root[data-ui-style="windows"] .nav-button {
+  position: relative;
+  border-radius: 5px;
+  min-height: 38px;
+  padding: 0 12px 0 14px;
+}
+
+:root[data-ui-style="windows"] .nav-button:hover {
+  background: rgba(0, 0, 0, 0.038);
+}
+
+:root[data-ui-style="windows"] .nav-button.is-active {
+  background: rgba(0, 0, 0, 0.048);
+  color: #1a1a1a;
+  box-shadow: none;
+}
+
+:root[data-ui-style="windows"] .nav-button.is-active::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 3px;
+  height: 16px;
+  border-radius: 999px;
+  background: #005fb8;
+  transform: translateY(-50%);
+}
+
+:root[data-ui-style="windows"] .nav-button.is-active strong,
+:root[data-ui-style="windows"] .nav-button.is-active > svg {
+  color: #1a1a1a;
+}
+
+:root[data-ui-style="windows"] .nav-button.is-active > svg {
+  color: #005fb8;
+}
+
+/* WinUI 3 Cards with Bottom Elevation Bevel */
+:root[data-ui-style="windows"] :is(
+  .metric-card,
+  .period-profit-list,
+  .misc-group-card,
+  .profit-summary,
+  .realtime-totals-band,
+  .realtime-detail-layout,
+  .period-hero-sheet,
+  .module-income-scroll,
+  .analysis-selector-card,
+  .analysis-chart-card,
+  .analysis-module-card,
+  .message-list,
+  .period-switcher button,
+  .period-switcher button[data-status="pending-settlement"]
+) {
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.065);
+  border-bottom-color: rgba(0, 0, 0, 0.14);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.035);
+}
+
+/* WinUI Rectangular Controls (Not Apple Pills) */
+:root[data-ui-style="windows"] :is(.panel-tool, .secondary-action, .period-profit-action, .date-input, .community-filters input) {
+  border-radius: 5px;
+}
+
+:root[data-ui-style="windows"] :is(.panel-tool.primary-tool, .panel-action-group .panel-tool.primary-tool, .primary-action, .income-settings-save) {
+  border-radius: 5px;
+  background: #005fb8;
+  color: #ffffff;
+  border: 1px solid #005fb8;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+}
+
+:root[data-ui-style="windows"] :is(.panel-tool.primary-tool:hover:not(:disabled), .panel-action-group .panel-tool.primary-tool:hover:not(:disabled), .primary-action:hover:not(:disabled)) {
+  background: #00529e;
+}
+
+/* WinUI Segmented Controls with Bottom Blue Indicator */
+:root[data-ui-style="windows"] :is(.period-source-filter, .community-view-switch, .analysis-source-tabs, .income-ratio-presets) {
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.045);
+  padding: 2px;
+}
+
+:root[data-ui-style="windows"] :is(.period-source-filter button, .community-view-switch button, .analysis-source-tabs button, .income-ratio-presets button) {
+  border-radius: 4px;
+}
+
+:root[data-ui-style="windows"] :is(.period-source-filter button.is-active, .community-view-switch button[aria-pressed="true"], .analysis-source-tabs button.is-active, .income-ratio-presets button.is-active) {
+  background: #ffffff;
+  box-shadow: inset 0 -2px 0 #005fb8, 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+:root[data-ui-style="windows"] .stream-row.stream-button {
+  border-radius: 5px;
+}
+
+:root[data-ui-style="windows"] .stream-row.stream-button.is-selected {
+  background: rgba(0, 95, 184, 0.09);
+  box-shadow: inset 3px 0 0 #005fb8;
+}
+
+:root[data-ui-style="windows"] .composition-track {
+  height: 6px;
+  padding: 0;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.09);
+  box-shadow: none;
+}
+
+:root[data-ui-style="windows"] .composition-segment,
+:root[data-ui-style="windows"] .composition-segment:first-child,
+:root[data-ui-style="windows"] .composition-segment:last-child,
+:root[data-ui-style="windows"] .composition-segment:only-child {
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+:root[data-ui-style="windows"] .income-settings-dialog {
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: #f9f9f9;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.22);
+}
+
+/* Windows 11 Dark Mode (Authentic #202020 Mica + #2b2b2b Cards + #60cdff) */
+:root[data-ui-style="windows"][data-theme="dark"] {
+  --apple-canvas: #202020;
+  --apple-surface: #2b2b2b;
+  --apple-ink: #ffffff;
+  --apple-ink-secondary: #d4d4d4;
+  --apple-ink-muted: #9e9e9e;
+  --apple-separator: rgba(255, 255, 255, 0.08);
+  --apple-separator-strong: rgba(255, 255, 255, 0.14);
+  --apple-blue: #60cdff;
+  --apple-blue-hover: #7ad7ff;
+  --surface-border: rgba(255, 255, 255, 0.075);
+  --background: #202020;
+  --panel: #2b2b2b;
+  --ink: #ffffff;
+  --muted: #9e9e9e;
+}
+
+:root[data-ui-style="windows"][data-theme="dark"] .utility-bar,
+:root[data-ui-style="windows"][data-theme="dark"] .sidebar {
+  background: #202020;
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+:root[data-ui-style="windows"][data-theme="dark"] .nav-button.is-active {
+  background: rgba(255, 255, 255, 0.065);
+  color: #ffffff;
+}
+
+:root[data-ui-style="windows"][data-theme="dark"] .nav-button.is-active::before {
+  background: #60cdff;
+}
+
+:root[data-ui-style="windows"][data-theme="dark"] .nav-button.is-active > svg {
+  color: #60cdff;
+}
+
+:root[data-ui-style="windows"][data-theme="dark"] .nav-button.is-active strong {
+  color: #ffffff;
+}
+
+:root[data-ui-style="windows"][data-theme="dark"] :is(.utility-context, .topbar-actions, .panel-action-group) {
+  background: #2d2d2d;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+:root[data-ui-style="windows"][data-theme="dark"] :is(.panel-tool.primary-tool, .panel-action-group .panel-tool.primary-tool, .primary-action, .income-settings-save) {
+  background: #60cdff;
+  border-color: #60cdff;
+  color: #001f30;
+}
+
+:root[data-ui-style="windows"][data-theme="dark"] .income-settings-dialog {
+  background: #2b2b2b;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+/* ==========================================================================
+   UI SYSTEM 3: WINDOWS 7 AERO GLASS — 经典毛玻璃水晶边框
+   (Translucent Sky Glass · Double White Inner Rim · Two-Tone Glossy Buttons)
+   ========================================================================== */
+
+:root[data-ui-style="win7"] {
+  --font-sans: "Segoe UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  --apple-canvas: #d9eaf8;
+  --apple-surface: rgba(255, 255, 255, 0.94);
+  --apple-ink: #132538;
+  --apple-ink-secondary: #2e4863;
+  --apple-ink-muted: #5a728a;
+  --apple-separator: rgba(58, 102, 148, 0.18);
+  --apple-separator-strong: rgba(52, 98, 148, 0.34);
+  --apple-blue: #1875c7;
+  --apple-blue-hover: #0e5da4;
+  --apple-blue-soft: rgba(24, 117, 199, 0.14);
+  --apple-green: #14a336;
+  --surface-border: rgba(68, 118, 168, 0.38);
+  --surface-border-hover: rgba(40, 108, 180, 0.62);
+  --card-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85), 0 4px 14px rgba(20, 62, 108, 0.12);
+  --card-shadow-hover: inset 0 0 0 1px rgba(255, 255, 255, 0.95), 0 6px 20px rgba(20, 74, 132, 0.18);
+  --radius-card: 6px;
+  --radius-subcard: 5px;
+  --radius-control: 4px;
+  --radius-pill: 4px;
+  --glass-fill: rgba(164, 208, 245, 0.62);
+  --glass-pill-fill: rgba(235, 246, 255, 0.85);
+  --glass-sheet-fill: rgba(226, 241, 254, 0.84);
+  --glass-filter: blur(18px) saturate(185%);
+  --glass-bevel: inset 0 14px 0 rgba(255, 255, 255, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.78), 0 1px 3px rgba(18, 56, 98, 0.14);
+  --focus-ring: 0 0 0 2px rgba(48, 144, 232, 0.45);
+  --background: #d9eaf8;
+  --panel: #ffffff;
+  --ink: #132538;
+  --muted: #5a728a;
+  --line: rgba(68, 118, 168, 0.24);
+}
+
+/* Iconic Windows 7 Aero Glass Titlebar with Horizon Sheen */
+:root[data-ui-style="win7"] .utility-bar {
+  background: rgba(164, 208, 245, 0.68);
+  -webkit-backdrop-filter: blur(20px) saturate(190%);
+  backdrop-filter: blur(20px) saturate(190%);
+  border-bottom: 1px solid rgba(46, 92, 142, 0.42);
+  box-shadow: inset 0 26px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(255, 255, 255, 0.62), 0 4px 16px rgba(18, 58, 102, 0.15);
+}
+
+:root[data-ui-style="win7"] .utility-bar h1 {
+  color: #0e253d;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.95);
+}
+
+/* Aero Glass Floating Sidebar Frame */
+:root[data-ui-style="win7"] .sidebar {
+  border-radius: 7px;
+  border: 1px solid rgba(48, 96, 148, 0.45);
+  background: rgba(212, 233, 251, 0.72);
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+  backdrop-filter: blur(20px) saturate(185%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.82), 0 8px 24px rgba(18, 56, 98, 0.18);
+}
+
+/* Iconic Windows 7 Explorer Sky-Glass Selection Highlight */
+:root[data-ui-style="win7"] .nav-button {
+  border-radius: 4px;
+  border: 1px solid transparent;
+}
+
+:root[data-ui-style="win7"] .nav-button:hover {
+  background: rgba(226, 242, 255, 0.85);
+  border-color: rgba(125, 162, 206, 0.65);
+  box-shadow: inset 0 15px 0 rgba(255, 255, 255, 0.48), inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+}
+
+:root[data-ui-style="win7"] .nav-button.is-active {
+  background: rgba(193, 224, 252, 0.92);
+  border: 1px solid #6b9bd2;
+  color: #0c3b6e;
+  box-shadow: inset 0 16px 0 rgba(255, 255, 255, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.88);
+}
+
+:root[data-ui-style="win7"] .nav-button.is-active strong,
+:root[data-ui-style="win7"] .nav-button.is-active > svg {
+  color: #0c3b6e;
+}
+
+/* Aero Double-Rim Frosted Window Cards */
+:root[data-ui-style="win7"] :is(
+  .metric-card,
+  .period-profit-list,
+  .misc-group-card,
+  .profit-summary,
+  .realtime-totals-band,
+  .realtime-detail-layout,
+  .period-hero-sheet,
+  .module-income-scroll,
+  .analysis-selector-card,
+  .analysis-chart-card,
+  .analysis-module-card,
+  .message-list,
+  .period-switcher button,
+  .period-switcher button[data-status="pending-settlement"]
+) {
+  border-radius: 6px;
+  border: 1px solid rgba(64, 114, 164, 0.42);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.92), 0 4px 16px rgba(18, 56, 98, 0.12);
+}
+
+:root[data-ui-style="win7"] :is(.utility-context, .topbar-actions, .panel-action-group) {
+  border-radius: 5px;
+  border: 1px solid rgba(64, 114, 164, 0.44);
+  background: rgba(235, 246, 255, 0.82);
+  box-shadow: inset 0 14px 0 rgba(255, 255, 255, 0.52), inset 0 0 0 1px rgba(255, 255, 255, 0.85), 0 2px 6px rgba(18, 56, 98, 0.12);
+}
+
+/* Iconic Aero Glossy Two-Tone Buttons (No Gradients — Pure Specular Inset Box-Shadow!) */
+:root[data-ui-style="win7"] :is(.panel-tool, .secondary-action, .period-profit-action) {
+  border-radius: 4px;
+  border: 1px solid #8ea8c3;
+  background: #e3eef9;
+  color: #153454;
+  box-shadow: inset 0 14px 0 rgba(255, 255, 255, 0.56), inset 0 0 0 1px rgba(255, 255, 255, 0.85);
+}
+
+:root[data-ui-style="win7"] :is(.panel-tool:hover:not(:disabled), .secondary-action:hover:not(:disabled)) {
+  border-color: #3c7fb1;
+  background: #cde7fc;
+  color: #0b325c;
+  box-shadow: inset 0 14px 0 rgba(255, 255, 255, 0.62), 0 0 6px rgba(60, 150, 232, 0.35);
+}
+
+:root[data-ui-style="win7"] :is(.panel-tool.primary-tool, .panel-action-group .panel-tool.primary-tool, .primary-action, .income-settings-save) {
+  border-radius: 4px;
+  border: 1px solid #1d62a5;
+  background: #2383d6;
+  color: #ffffff;
+  box-shadow: inset 0 15px 0 rgba(255, 255, 255, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 2px 6px rgba(18, 72, 132, 0.25);
+}
+
+:root[data-ui-style="win7"] :is(.panel-tool.primary-tool:hover:not(:disabled), .panel-action-group .panel-tool.primary-tool:hover:not(:disabled), .primary-action:hover:not(:disabled)) {
+  background: #2b92eb;
+  box-shadow: inset 0 15px 0 rgba(255, 255, 255, 0.38), 0 0 8px rgba(43, 146, 235, 0.48);
+}
+
+/* Iconic Windows 7 Aero Glass Progress Bars */
+:root[data-ui-style="win7"] .composition-track,
+:root[data-ui-style="win7"] .metric-share-track {
+  border-radius: 3px;
+  border: 1px solid #9ab4ce;
+  background: #e6eef5;
+  padding: 1px;
+  box-shadow: inset 0 6px 0 rgba(255, 255, 255, 0.65);
+}
+
+:root[data-ui-style="win7"] .composition-segment,
+:root[data-ui-style="win7"] .composition-segment:first-child,
+:root[data-ui-style="win7"] .composition-segment:last-child,
+:root[data-ui-style="win7"] .composition-segment:only-child,
+:root[data-ui-style="win7"] .metric-share-official,
+:root[data-ui-style="win7"] .metric-share-lobby {
+  border-radius: 2px;
+  box-shadow: inset 0 5px 0 rgba(255, 255, 255, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
+:root[data-ui-style="win7"] .stream-row.stream-button {
+  border-radius: 4px;
+  border: 1px solid transparent;
+}
+
+:root[data-ui-style="win7"] .stream-row.stream-button.is-selected {
+  background: #d3e8fc;
+  border-color: #7da2ce;
+  box-shadow: inset 0 24px 0 rgba(255, 255, 255, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.85);
+}
+
+:root[data-ui-style="win7"] .income-settings-dialog {
+  border-radius: 8px;
+  border: 1px solid rgba(46, 94, 146, 0.55);
+  background: rgba(224, 240, 253, 0.88);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  backdrop-filter: blur(22px) saturate(190%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.88), 0 20px 56px rgba(12, 42, 78, 0.34);
+}
+
+/* Windows 7 Aero Dark Twilight Glass */
+:root[data-ui-style="win7"][data-theme="dark"] {
+  --apple-canvas: #122030;
+  --apple-surface: rgba(25, 41, 60, 0.92);
+  --apple-ink: #edf6ff;
+  --apple-ink-secondary: #c2d9ee;
+  --apple-ink-muted: #88a6c4;
+  --apple-separator: rgba(138, 190, 240, 0.16);
+  --apple-blue: #4db2ff;
+  --apple-blue-hover: #70c3ff;
+  --surface-border: rgba(116, 174, 232, 0.32);
+  --background: #122030;
+  --panel: #19293c;
+  --ink: #edf6ff;
+  --muted: #88a6c4;
+}
+
+:root[data-ui-style="win7"][data-theme="dark"] .utility-bar {
+  background: rgba(26, 48, 74, 0.72);
+  border-bottom-color: rgba(130, 186, 242, 0.32);
+  box-shadow: inset 0 26px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(255, 255, 255, 0.16), 0 4px 18px rgba(0, 0, 0, 0.4);
+}
+
+:root[data-ui-style="win7"][data-theme="dark"] .utility-bar h1 {
+  color: #f0f8ff;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-ui-style="win7"][data-theme="dark"] .sidebar {
+  background: rgba(26, 46, 68, 0.74);
+  border-color: rgba(130, 186, 242, 0.34);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 8px 26px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-ui-style="win7"][data-theme="dark"] .nav-button.is-active {
+  background: rgba(64, 148, 226, 0.3);
+  border-color: rgba(120, 194, 255, 0.52);
+  color: #e6f4ff;
+  box-shadow: inset 0 16px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+:root[data-ui-style="win7"][data-theme="dark"] .nav-button.is-active strong,
+:root[data-ui-style="win7"][data-theme="dark"] .nav-button.is-active > svg {
+  color: #9dd4ff;
+}
+
+:root[data-ui-style="win7"][data-theme="dark"] :is(
+  .metric-card,
+  .period-profit-list,
+  .period-profit-card,
+  .misc-group-card,
+  .profit-summary,
+  .realtime-totals-band,
+  .realtime-detail-layout,
+  .order-detail-panel,
+  .order-detail-head,
+  .period-hero-sheet,
+  .module-income-scroll,
+  .analysis-selector-card,
+  .analysis-chart-card,
+  .analysis-module-card,
+  .message-list,
+  .message-row,
+  .period-switcher button
+) {
+  background: rgba(25, 41, 60, 0.92);
+  border-color: rgba(120, 178, 236, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-ui-style="win7"][data-theme="dark"] :is(.utility-context, .topbar-actions, .panel-action-group) {
+  background: rgba(32, 56, 84, 0.8);
+  border-color: rgba(130, 186, 242, 0.3);
+  box-shadow: inset 0 14px 0 rgba(255, 255, 255, 0.09), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+:root[data-ui-style="win7"][data-theme="dark"] :is(.realtime-list-pane, .period-hero-sheet .period-composition-card, .order-detail-head .order-detail-stats, .misc-group-head, .message-list h3) {
+  background: rgba(19, 33, 50, 0.95);
+}
+
+:root[data-ui-style="win7"][data-theme="dark"] .income-settings-dialog {
+  background: rgba(24, 42, 64, 0.88);
+  border-color: rgba(130, 186, 242, 0.36);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+
+/* ==========================================================================
+   UI SYSTEM 4: GOOGLE MATERIAL YOU (M3 — Borderless Tonal Surface Hierarchy)
+   ========================================================================== */
+
+:root[data-ui-style="material"] {
+  --apple-canvas: #f0f4f9;
+  --apple-surface: #ffffff;
+  --apple-ink: #1f1f1f;
+  --apple-ink-secondary: #444746;
+  --apple-ink-muted: #5e6368;
+  --apple-separator: rgba(31, 31, 31, 0.08);
+  --apple-separator-strong: #c4c7c5;
+  --apple-blue: #0b57d0;
+  --apple-blue-hover: #0842a0;
+  --apple-blue-soft: #d3e3fd;
+  --apple-amber: #b06000;
+  --apple-green: #146c2e;
+  --surface-border: transparent;
+  --surface-border-hover: transparent;
+  --card-shadow: none;
+  --card-shadow-hover: 0 2px 10px rgba(11, 87, 208, 0.08);
+  --radius-card: 24px;
+  --radius-subcard: 16px;
+  --radius-control: 14px;
+  --radius-pill: 999px;
+  --glass-fill: #f0f4f9;
+  --glass-pill-fill: #e9eef6;
+  --glass-sheet-fill: #f0f4f9;
+  --glass-bevel: none;
+  --focus-ring: 0 0 0 3px rgba(11, 87, 208, 0.25);
+  --background: #f0f4f9;
+  --panel: #ffffff;
+  --ink: #1f1f1f;
+  --muted: #5e6368;
+  --line: rgba(31, 31, 31, 0.08);
+}
+
+/* Seamless M3 Surface-Container-Low Topbar & Drawer (No Borders, No Shadows) */
+:root[data-ui-style="material"] .utility-bar {
+  background: #f0f4f9;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom: 0;
+}
+
+:root[data-ui-style="material"] .sidebar {
+  margin: 0;
+  width: 224px;
+  height: calc(100vh - 56px);
+  border: 0;
+  border-radius: 0;
+  background: #f0f4f9;
+  box-shadow: none;
+  padding: 10px 12px 16px;
+}
+
+/* Signature M3 Stadium Active Pill (Gmail / Drive / Android Settings) */
+:root[data-ui-style="material"] .nav-button {
+  min-height: 44px;
+  border-radius: 999px;
+  padding: 0 16px;
+}
+
+:root[data-ui-style="material"] .nav-button:hover {
+  background: rgba(31, 31, 31, 0.055);
+}
+
+:root[data-ui-style="material"] .nav-button.is-active {
+  background: #c2e7ff;
+  color: #001d35;
+  box-shadow: none;
+}
+
+:root[data-ui-style="material"] .nav-button.is-active strong,
+:root[data-ui-style="material"] .nav-button.is-active > svg {
+  color: #001d35;
+}
+
+:root[data-ui-style="material"] :is(.utility-context, .topbar-actions, .panel-action-group) {
+  background: #e9eef6;
+  border: 0;
+  box-shadow: none;
+}
+
+/* Expressive 24px Borderless M3 Cards */
+:root[data-ui-style="material"] :is(
+  .metric-card,
+  .period-profit-list,
+  .misc-group-card,
+  .profit-summary,
+  .realtime-totals-band,
+  .realtime-detail-layout,
+  .period-hero-sheet,
+  .module-income-scroll,
+  .analysis-selector-card,
+  .analysis-chart-card,
+  .analysis-module-card,
+  .message-list,
+  .period-switcher button,
+  .period-switcher button[data-status="pending-settlement"]
+) {
+  border: 0;
+  border-radius: 24px;
+  background: #ffffff;
+  box-shadow: none;
+}
+
+:root[data-ui-style="material"] :is(.period-switcher button.is-active, .period-switcher button[data-status="pending-settlement"].is-active) {
+  background: #d3e3fd;
+  box-shadow: none;
+}
+
+:root[data-ui-style="material"] :is(.realtime-list-pane, .period-hero-sheet .period-composition-card, .order-detail-head .order-detail-stats, .misc-group-head, .message-list h3) {
+  background: #f3f6fc;
+}
+
+/* M3 Outlined SegmentedButton */
+:root[data-ui-style="material"] :is(.period-source-filter, .community-view-switch, .analysis-source-tabs, .income-ratio-presets) {
+  padding: 0;
+  gap: 0;
+  background: transparent;
+  border: 1px solid #747775;
+  overflow: hidden;
+}
+
+:root[data-ui-style="material"] :is(.period-source-filter button, .community-view-switch button, .analysis-source-tabs button, .income-ratio-presets button) {
+  border-radius: 0;
+  border-left: 1px solid #747775;
+}
+
+:root[data-ui-style="material"] :is(.period-source-filter button:first-child, .community-view-switch button:first-child, .analysis-source-tabs button:first-child, .income-ratio-presets button:first-child) {
+  border-left: 0;
+}
+
+:root[data-ui-style="material"] :is(.period-source-filter button.is-active, .community-view-switch button[aria-pressed="true"], .analysis-source-tabs button.is-active, .income-ratio-presets button.is-active) {
+  background: #c2e7ff;
+  color: #001d35;
+  box-shadow: none;
+}
+
+:root[data-ui-style="material"] :is(.panel-tool.primary-tool, .panel-action-group .panel-tool.primary-tool, .primary-action, .income-settings-save) {
+  background: #0b57d0;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+:root[data-ui-style="material"] .period-profit-action {
+  background: #d3e3fd;
+  border: 0;
+  color: #041e49;
+}
+
+:root[data-ui-style="material"] .stream-row.stream-button {
+  border-radius: 16px;
+}
+
+:root[data-ui-style="material"] .stream-row.stream-button.is-selected {
+  background: #c2e7ff;
+  box-shadow: none;
+}
+
+:root[data-ui-style="material"] .stream-row.stream-button.is-selected .stream-title-row strong {
+  color: #001d35;
+}
+
+:root[data-ui-style="material"] .income-settings-dialog {
+  border-radius: 28px;
+  border: 0;
+  background: #e9eef6;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.16);
+}
+
+/* Material You Dark Mode (Gemini / Gmail Dark Tonal Hierarchy) */
+:root[data-ui-style="material"][data-theme="dark"] {
+  --apple-canvas: #131314;
+  --apple-surface: #1e1f20;
+  --apple-ink: #e3e3e3;
+  --apple-ink-secondary: #c4c7c5;
+  --apple-ink-muted: #8e918f;
+  --apple-blue: #a8c7fa;
+  --apple-blue-hover: #c2d9ff;
+  --background: #131314;
+  --panel: #1e1f20;
+  --ink: #e3e3e3;
+  --muted: #8e918f;
+}
+
+:root[data-ui-style="material"][data-theme="dark"] .utility-bar,
+:root[data-ui-style="material"][data-theme="dark"] .sidebar {
+  background: #131314;
+  border: 0;
+}
+
+:root[data-ui-style="material"][data-theme="dark"] .nav-button.is-active {
+  background: #004a77;
+  color: #c2e7ff;
+}
+
+:root[data-ui-style="material"][data-theme="dark"] .nav-button.is-active strong,
+:root[data-ui-style="material"][data-theme="dark"] .nav-button.is-active > svg {
+  color: #c2e7ff;
+}
+
+:root[data-ui-style="material"][data-theme="dark"] :is(.utility-context, .topbar-actions, .panel-action-group) {
+  background: #282a2c;
+}
+
+:root[data-ui-style="material"][data-theme="dark"] :is(
+  .metric-card,
+  .period-profit-list,
+  .period-profit-card,
+  .misc-group-card,
+  .profit-summary,
+  .realtime-totals-band,
+  .realtime-detail-layout,
+  .order-detail-panel,
+  .order-detail-head,
+  .period-hero-sheet,
+  .module-income-scroll,
+  .analysis-selector-card,
+  .analysis-chart-card,
+  .analysis-module-card,
+  .message-list,
+  .message-row,
+  .period-switcher button
+) {
+  background: #1e1f20;
+  border: 0;
+  box-shadow: none;
+}
+
+:root[data-ui-style="material"][data-theme="dark"] :is(.realtime-list-pane, .period-hero-sheet .period-composition-card, .order-detail-head .order-detail-stats, .misc-group-head, .message-list h3) {
+  background: #282a2c;
+}
+
+:root[data-ui-style="material"][data-theme="dark"] :is(.period-source-filter, .community-view-switch, .analysis-source-tabs, .income-ratio-presets) {
+  border-color: #8e918f;
+  background: transparent;
+}
+
+:root[data-ui-style="material"][data-theme="dark"] :is(.period-source-filter button.is-active, .community-view-switch button[aria-pressed="true"], .analysis-source-tabs button.is-active, .income-ratio-presets button.is-active) {
+  background: #004a77;
+  color: #c2e7ff;
+}
+
+:root[data-ui-style="material"][data-theme="dark"] :is(.panel-tool.primary-tool, .panel-action-group .panel-tool.primary-tool, .primary-action, .income-settings-save) {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+
+:root[data-ui-style="material"][data-theme="dark"] .stream-row.stream-button.is-selected {
+  background: #004a77;
+}
+
+:root[data-ui-style="material"][data-theme="dark"] .stream-row.stream-button.is-selected .stream-title-row strong {
+  color: #c2e7ff;
+}
+
+:root[data-ui-style="material"][data-theme="dark"] .income-settings-dialog {
+  background: #282a2c;
+}
+
+/* ==========================================================================
+   UI SYSTEM 5: NEO-BRUTALISM — 新粗野海报风格
+   (2px Pitch-Black Borders · 4px Hard Offset Shadows · Tactile Press Physics)
+   ========================================================================== */
+
+:root[data-ui-style="brutalist"] {
+  --apple-canvas: #fffdf5;
+  --apple-surface: #ffffff;
+  --apple-ink: #111111;
+  --apple-ink-secondary: #262626;
+  --apple-ink-muted: #525252;
+  --apple-separator: #111111;
+  --apple-separator-strong: #111111;
+  --apple-blue: #2563eb;
+  --apple-blue-hover: #1d4ed8;
+  --apple-blue-soft: #dbeafe;
+  --apple-amber: #ffbe0b;
+  --apple-green: #10b981;
+  --surface-border: #111111;
+  --surface-border-hover: #111111;
+  --card-shadow: 4px 4px 0 #111111;
+  --card-shadow-hover: 6px 6px 0 #111111;
+  --radius-card: 6px;
+  --radius-subcard: 4px;
+  --radius-control: 4px;
+  --radius-pill: 4px;
+  --glass-fill: #fffdf5;
+  --glass-pill-fill: #ffffff;
+  --glass-sheet-fill: #fffdf5;
+  --glass-bevel: 2px 2px 0 #111111;
+  --focus-ring: 0 0 0 3px #ffbe0b;
+  --background: #fffdf5;
+  --panel: #ffffff;
+  --ink: #111111;
+  --muted: #525252;
+  --line: #111111;
+}
+
+:root[data-ui-style="brutalist"] .utility-bar {
+  background: #ffbe0b;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom: 2px solid #111111;
+}
+
+:root[data-ui-style="brutalist"] .utility-bar h1 {
+  color: #111111;
+  font-weight: 900;
+}
+
+:root[data-ui-style="brutalist"] .sidebar {
+  margin: 12px 0 12px 12px;
+  border-radius: 6px;
+  border: 2px solid #111111;
+  background: #ffffff;
+  box-shadow: 4px 4px 0 #111111;
+}
+
+:root[data-ui-style="brutalist"] .nav-button {
+  border-radius: 4px;
+  border: 1.5px solid transparent;
+}
+
+:root[data-ui-style="brutalist"] .nav-button:hover {
+  background: #fef3c7;
+  border-color: #111111;
+}
+
+:root[data-ui-style="brutalist"] .nav-button.is-active {
+  background: #111111;
+  color: #ffbe0b;
+  border: 1.5px solid #111111;
+  box-shadow: 3px 3px 0 #2563eb;
+}
+
+:root[data-ui-style="brutalist"] .nav-button.is-active strong,
+:root[data-ui-style="brutalist"] .nav-button.is-active > svg {
+  color: #ffbe0b;
+}
+
+:root[data-ui-style="brutalist"] :is(
+  .metric-card,
+  .period-profit-list,
+  .misc-group-card,
+  .profit-summary,
+  .realtime-totals-band,
+  .realtime-detail-layout,
+  .period-hero-sheet,
+  .module-income-scroll,
+  .analysis-selector-card,
+  .analysis-chart-card,
+  .analysis-module-card,
+  .message-list,
+  .period-switcher button,
+  .period-switcher button[data-status="pending-settlement"]
+) {
+  border: 2px solid #111111;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 4px 4px 0 #111111;
+}
+
+:root[data-ui-style="brutalist"] .metric-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 #111111;
+}
+
+:root[data-ui-style="brutalist"] :is(.utility-context, .topbar-actions, .panel-action-group) {
+  border: 2px solid #111111;
+  border-radius: 4px;
+  background: #ffffff;
+  box-shadow: 2px 2px 0 #111111;
+}
+
+:root[data-ui-style="brutalist"] :is(.panel-tool.primary-tool, .panel-action-group .panel-tool.primary-tool, .primary-action, .income-settings-save) {
+  border: 2px solid #111111;
+  border-radius: 4px;
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 2px 2px 0 #111111;
+}
+
+:root[data-ui-style="brutalist"] :is(.panel-tool.primary-tool:active, .primary-action:active, .income-settings-save:active) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+:root[data-ui-style="brutalist"] :is(.period-source-filter, .community-view-switch, .analysis-source-tabs, .income-ratio-presets) {
+  border: 2px solid #111111;
+  border-radius: 4px;
+  background: #fffdf5;
+  padding: 2px;
+}
+
+:root[data-ui-style="brutalist"] :is(.period-source-filter button.is-active, .community-view-switch button[aria-pressed="true"], .analysis-source-tabs button.is-active, .income-ratio-presets button.is-active) {
+  background: #ffbe0b;
+  color: #111111;
+  border: 1.5px solid #111111;
+  box-shadow: none;
+}
+
+:root[data-ui-style="brutalist"] .composition-track,
+:root[data-ui-style="brutalist"] .metric-share-track {
+  border: 2px solid #111111;
+  border-radius: 3px;
+  background: #fffdf5;
+  box-shadow: none;
+}
+
+:root[data-ui-style="brutalist"] .composition-segment,
+:root[data-ui-style="brutalist"] .composition-segment:first-child,
+:root[data-ui-style="brutalist"] .composition-segment:last-child,
+:root[data-ui-style="brutalist"] .composition-segment:only-child {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root[data-ui-style="brutalist"] .stream-row.stream-button.is-selected {
+  background: #fef08a;
+  box-shadow: inset 0 0 0 2px #111111;
+}
+
+:root[data-ui-style="brutalist"] .income-settings-dialog {
+  border: 2.5px solid #111111;
+  border-radius: 8px;
+  background: #fffdf5;
+  box-shadow: 8px 8px 0 #111111;
+}
+
+/* Neo-Brutalism Dark Mode */
+:root[data-ui-style="brutalist"][data-theme="dark"] {
+  --apple-canvas: #121212;
+  --apple-surface: #1b1b1b;
+  --apple-ink: #fafafa;
+  --apple-ink-secondary: #e5e5e5;
+  --apple-ink-muted: #a3a3a3;
+  --apple-separator: rgba(255, 255, 255, 0.25);
+  --surface-border: #f5f5f5;
+  --card-shadow: 4px 4px 0 #ffbe0b;
+  --background: #121212;
+  --panel: #1b1b1b;
+}
+
+:root[data-ui-style="brutalist"][data-theme="dark"] .utility-bar {
+  background: #1b1b1b;
+  border-bottom: 2px solid #ffbe0b;
+}
+
+:root[data-ui-style="brutalist"][data-theme="dark"] .utility-bar h1 {
+  color: #ffbe0b;
+}
+
+:root[data-ui-style="brutalist"][data-theme="dark"] .sidebar {
+  background: #1b1b1b;
+  border: 2px solid #f5f5f5;
+  box-shadow: 4px 4px 0 #ffbe0b;
+}
+
+:root[data-ui-style="brutalist"][data-theme="dark"] .nav-button.is-active {
+  background: #ffbe0b;
+  color: #111111;
+  border-color: #ffbe0b;
+  box-shadow: 3px 3px 0 #38bdf8;
+}
+
+:root[data-ui-style="brutalist"][data-theme="dark"] .nav-button.is-active strong,
+:root[data-ui-style="brutalist"][data-theme="dark"] .nav-button.is-active > svg {
+  color: #111111;
+}
+
+:root[data-ui-style="brutalist"][data-theme="dark"] :is(
+  .metric-card,
+  .period-profit-list,
+  .misc-group-card,
+  .profit-summary,
+  .realtime-totals-band,
+  .realtime-detail-layout,
+  .period-hero-sheet,
+  .module-income-scroll,
+  .analysis-selector-card,
+  .analysis-chart-card,
+  .analysis-module-card,
+  .message-list,
+  .period-switcher button
+) {
+  background: #1b1b1b;
+  border: 2px solid #f5f5f5;
+  box-shadow: 4px 4px 0 #ffbe0b;
+}
+
+:root[data-ui-style="brutalist"][data-theme="dark"] :is(.utility-context, .topbar-actions, .panel-action-group) {
+  background: #1b1b1b;
+  border: 2px solid #f5f5f5;
+  box-shadow: 2px 2px 0 #ffbe0b;
+}
+
+:root[data-ui-style="brutalist"][data-theme="dark"] .income-settings-dialog {
+  background: #1b1b1b;
+  border: 2.5px solid #f5f5f5;
+  box-shadow: 8px 8px 0 #ffbe0b;
+}
+
+/* ==========================================================================
+   UI SYSTEM 6: PRO FINANCIAL TERMINAL — 专业金融终端风
+   (High-Density Grid · Full Monospace Telemetry · 2px Corners · Zero Shadows)
+   ========================================================================== */
+
+:root[data-ui-style="terminal"] {
+  --font-sans: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "PingFang SC", monospace;
+  --apple-canvas: #f1f3f6;
+  --apple-surface: #ffffff;
+  --apple-ink: #0f172a;
+  --apple-ink-secondary: #334155;
+  --apple-ink-muted: #64748b;
+  --apple-separator: #d8dee6;
+  --apple-separator-strong: #bcc6d4;
+  --apple-blue: #0284c7;
+  --apple-blue-hover: #0369a1;
+  --apple-blue-soft: rgba(2, 132, 199, 0.12);
+  --apple-amber: #d97706;
+  --apple-green: #16a34a;
+  --surface-border: #cbd5e1;
+  --surface-border-hover: #64748b;
+  --card-shadow: none;
+  --card-shadow-hover: none;
+  --radius-card: 3px;
+  --radius-subcard: 2px;
+  --radius-control: 2px;
+  --radius-pill: 2px;
+  --glass-fill: #f8fafc;
+  --glass-pill-fill: #ffffff;
+  --glass-sheet-fill: #ffffff;
+  --glass-bevel: inset 0 0 0 1px #cbd5e1;
+  --focus-ring: 0 0 0 2px rgba(2, 132, 199, 0.35);
+  --background: #f1f3f6;
+  --panel: #ffffff;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --line: #cbd5e1;
+}
+
+:root[data-ui-style="terminal"] .utility-bar {
+  background: #ffffff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+:root[data-ui-style="terminal"] .sidebar {
+  margin: 0;
+  width: 212px;
+  height: calc(100vh - 56px);
+  border-radius: 0;
+  border: 0;
+  border-right: 1px solid #cbd5e1;
+  background: #f8fafc;
+  box-shadow: none;
+  padding: 10px 8px;
+}
+
+:root[data-ui-style="terminal"] .workspace {
+  padding: 16px 20px 28px;
+  gap: 14px;
+}
+
+:root[data-ui-style="terminal"] .metric-grid {
+  gap: 10px;
+}
+
+:root[data-ui-style="terminal"] .metric-card {
+  padding: 14px 16px;
+}
+
+:root[data-ui-style="terminal"] .metric-card strong {
+  font-size: 28px;
+}
+
+:root[data-ui-style="terminal"] .nav-button {
+  border-radius: 2px;
+  min-height: 34px;
+  font-size: 13px;
+}
+
+:root[data-ui-style="terminal"] .nav-button.is-active {
+  background: rgba(2, 132, 199, 0.1);
+  color: #0369a1;
+  box-shadow: inset 2px 0 0 #0284c7;
+}
+
+:root[data-ui-style="terminal"] .nav-button.is-active strong,
+:root[data-ui-style="terminal"] .nav-button.is-active > svg {
+  color: #0369a1;
+}
+
+:root[data-ui-style="terminal"] :is(.utility-context, .topbar-actions, .panel-action-group) {
+  border-radius: 2px;
+  background: #f8fafc;
+  box-shadow: inset 0 0 0 1px #cbd5e1;
+}
+
+:root[data-ui-style="terminal"] :is(
+  .metric-card,
+  .period-profit-list,
+  .misc-group-card,
+  .profit-summary,
+  .realtime-totals-band,
+  .realtime-detail-layout,
+  .period-hero-sheet,
+  .module-income-scroll,
+  .analysis-selector-card,
+  .analysis-chart-card,
+  .analysis-module-card,
+  .message-list,
+  .period-switcher button,
+  .period-switcher button[data-status="pending-settlement"]
+) {
+  border-radius: 3px;
+  border: 1px solid #cbd5e1;
+  box-shadow: none;
+}
+
+:root[data-ui-style="terminal"] .module-income-card.module-ledger-row,
+:root[data-ui-style="terminal"] .module-income-card.module-ledger-row[data-source="resource"],
+:root[data-ui-style="terminal"] .module-income-card.module-ledger-row[data-source="lobby"] {
+  min-height: 46px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+:root[data-ui-style="terminal"] .stream-row.stream-button {
+  min-height: 52px;
+  padding: 8px 10px;
+  border-radius: 2px;
+}
+
+:root[data-ui-style="terminal"] .order-row {
+  padding: 9px 10px;
+  border-radius: 2px;
+}
+
+:root[data-ui-style="terminal"] :is(.panel-tool.primary-tool, .panel-action-group .panel-tool.primary-tool, .primary-action, .income-settings-save) {
+  border-radius: 2px;
+  background: #0284c7;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+:root[data-ui-style="terminal"] .composition-track,
+:root[data-ui-style="terminal"] .metric-share-track {
+  height: 8px;
+  padding: 1px;
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+:root[data-ui-style="terminal"] .composition-segment,
+:root[data-ui-style="terminal"] .composition-segment:first-child,
+:root[data-ui-style="terminal"] .composition-segment:last-child,
+:root[data-ui-style="terminal"] .composition-segment:only-child {
+  border-radius: 1px;
+  box-shadow: none;
+}
+
+:root[data-ui-style="terminal"] .income-settings-dialog {
+  border-radius: 4px;
+  border: 1px solid #94a3b8;
+  background: #ffffff;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.22);
+}
+
+/* Pro Terminal Dark Mode (Authentic Bloomberg / IDE Obsidian Grid) */
+:root[data-ui-style="terminal"][data-theme="dark"] {
+  --apple-canvas: #0b0e14;
+  --apple-surface: #11161f;
+  --apple-ink: #e2e8f0;
+  --apple-ink-secondary: #cbd5e1;
+  --apple-ink-muted: #7c8b9e;
+  --apple-separator: #202938;
+  --apple-separator-strong: #2d3a4f;
+  --apple-blue: #38bdf8;
+  --apple-blue-hover: #7dd3fc;
+  --apple-amber: #f59e0b;
+  --apple-green: #22c55e;
+  --surface-border: #202938;
+  --background: #0b0e14;
+  --panel: #11161f;
+  --ink: #e2e8f0;
+  --muted: #7c8b9e;
+  --line: #202938;
+}
+
+:root[data-ui-style="terminal"][data-theme="dark"] .utility-bar,
+:root[data-ui-style="terminal"][data-theme="dark"] .sidebar {
+  background: #0d1117;
+  border-color: #202938;
+}
+
+:root[data-ui-style="terminal"][data-theme="dark"] .nav-button.is-active {
+  background: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+  box-shadow: inset 2px 0 0 #38bdf8;
+}
+
+:root[data-ui-style="terminal"][data-theme="dark"] .nav-button.is-active strong,
+:root[data-ui-style="terminal"][data-theme="dark"] .nav-button.is-active > svg {
+  color: #38bdf8;
+}
+
+:root[data-ui-style="terminal"][data-theme="dark"] :is(.utility-context, .topbar-actions, .panel-action-group) {
+  background: #11161f;
+  box-shadow: inset 0 0 0 1px #243044;
+}
+
+:root[data-ui-style="terminal"][data-theme="dark"] :is(
+  .metric-card,
+  .period-profit-list,
+  .period-profit-card,
+  .misc-group-card,
+  .profit-summary,
+  .realtime-totals-band,
+  .realtime-detail-layout,
+  .order-detail-panel,
+  .order-detail-head,
+  .period-hero-sheet,
+  .module-income-scroll,
+  .analysis-selector-card,
+  .analysis-chart-card,
+  .analysis-module-card,
+  .message-list,
+  .message-row,
+  .period-switcher button
+) {
+  background: #11161f;
+  border-color: #202938;
+}
+
+:root[data-ui-style="terminal"][data-theme="dark"] :is(.realtime-list-pane, .period-hero-sheet .period-composition-card, .order-detail-head .order-detail-stats, .misc-group-head, .message-list h3) {
+  background: #0d1117;
+}
+
+:root[data-ui-style="terminal"][data-theme="dark"] :is(.panel-tool.primary-tool, .panel-action-group .panel-tool.primary-tool, .primary-action, .income-settings-save) {
+  background: #38bdf8;
+  color: #08121e;
+}
+
+:root[data-ui-style="terminal"][data-theme="dark"] .income-settings-dialog {
+  background: #11161f;
+  border-color: #2d3a4f;
+}
+
+/* ==========================================================================
+   UI SYSTEM 7: MINECRAFT BLOCK (OreUI) — 我的世界方块风格
+   (MC Font for 0-9, A-Za-z, ",", ".", "·", "¥" · GNU Unifont for CJK & others)
+   ========================================================================== */
+
+@font-face {
+  font-family: "MC Alnum";
+  src: url("/fonts/minecraft-regular.otf") format("opentype");
+  font-weight: 100 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+002C, U+002E, U+0030-0039, U+0041-005A, U+0061-007A, U+00B7;
+}
+
+@font-face {
+  font-family: "MC Alnum";
+  src: url("/fonts/minecraft-bold.otf") format("opentype");
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+002C, U+002E, U+0030-0039, U+0041-005A, U+0061-007A, U+00B7;
+}
+
+@font-face {
+  font-family: "MC Yen";
+  src: url("/fonts/minecraft-yen.ttf") format("truetype");
+  font-weight: 100 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+00A5, U+FFE5;
+}
+
+@font-face {
+  font-family: "MC Yen";
+  src: url("/fonts/minecraft-yen-bold.ttf") format("truetype");
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+00A5, U+FFE5;
+}
+
+@font-face {
+  font-family: "MC Unifont";
+  src:
+    local("Unifont"),
+    local("GNU Unifont"),
+    url("/fonts/unifont.otf") format("opentype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.ui-style-card.is-featured-mc .ui-style-meta strong,
+.ui-style-card.is-featured-mc .ui-style-mc-badge {
+  font-family: "MC Alnum", "MC Yen", "MC Unifont", "Unifont", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  letter-spacing: 0.02em;
+}
+
+:root[data-ui-style="mc"] {
+  --font-sans: "MC Alnum", "MC Yen", "MC Unifont", "Unifont", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  --font-mono: "MC Alnum", "MC Yen", "MC Unifont", "Unifont", ui-monospace, SFMono-Regular, monospace;
+  --apple-canvas: #e6e2d5;
+  --apple-surface: #f4f3ee;
+  --apple-ink: #1e1e1f;
+  --apple-ink-secondary: #3f3d38;
+  --apple-ink-muted: #67645c;
+  --apple-separator: #c5c0b2;
+  --apple-separator-strong: #8d887a;
+  --apple-blue: #3c8527;
+  --apple-blue-hover: #4aa030;
+  --apple-blue-soft: rgba(60, 133, 39, 0.14);
+  --apple-amber: #c98a00;
+  --apple-green: #2d7d22;
+  --surface-border: #2b2b2f;
+  --surface-border-hover: #1e1e1f;
+  --card-shadow: inset 2px 2px 0 #ffffff, inset -2px -2px 0 #c9c4b6, 3px 3px 0 rgba(30, 30, 31, 0.22);
+  --card-shadow-hover: inset 2px 2px 0 #ffffff, inset -2px -2px 0 #c0baa8, 4px 4px 0 rgba(30, 30, 31, 0.3);
+  --radius-card: 0px;
+  --radius-subcard: 0px;
+  --radius-control: 0px;
+  --radius-pill: 0px;
+  --glass-fill: #d6d3c8;
+  --glass-pill-fill: #f4f3ee;
+  --glass-sheet-fill: #e6e2d5;
+  --glass-bevel: inset 2px 2px 0 #ffffff, inset -2px -2px 0 #b8b3a4;
+  --focus-ring: 0 0 0 2px #3c8527, 0 0 0 4px #1e1e1f;
+  --background: #e6e2d5;
+  --panel: #f4f3ee;
+  --ink: #1e1e1f;
+  --muted: #67645c;
+  --line: #b7b1a1;
+}
+
+:root[data-ui-style="mc"] body,
+:root[data-ui-style="mc"] button,
+:root[data-ui-style="mc"] input,
+:root[data-ui-style="mc"] select,
+:root[data-ui-style="mc"] textarea {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Overworld Oak + Grass Top Bar */
+:root[data-ui-style="mc"] .utility-bar {
+  background: #3b2d22;
+  color: #fff9eb;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom: 4px solid #3c8527;
+  box-shadow: inset 0 2px 0 #5b4636, 0 2px 0 #1e1e1f;
+}
+
+:root[data-ui-style="mc"] .utility-bar h1,
+:root[data-ui-style="mc"] .utility-bar .utility-brand,
+:root[data-ui-style="mc"] .utility-bar .platform-name-display,
+:root[data-ui-style="mc"] .utility-bar .platform-name-display span {
+  color: #fffaf0;
+  font-weight: 700;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.65);
+  letter-spacing: 0.02em;
+}
+
+:root[data-ui-style="mc"] .utility-bar .platform-name-display:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border-radius: 0;
+}
+
+:root[data-ui-style="mc"] .utility-bar .platform-name-input {
+  border-radius: 0;
+  border: 2px solid #52a535;
+  background: #211912;
+  color: #ffffff;
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+:root[data-ui-style="mc"] .utility-bar .utility-context,
+:root[data-ui-style="mc"] .utility-bar .topbar-actions {
+  border-radius: 0;
+  border: 2px solid #1e1e1f;
+  background: #292019;
+  color: #fffaf0;
+  box-shadow: inset 2px 2px 0 #4d3c2f, inset -2px -2px 0 #18130e;
+}
+
+:root[data-ui-style="mc"] .utility-bar .utility-time,
+:root[data-ui-style="mc"] .utility-bar .utility-time time {
+  color: #ffe88a;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.6);
+}
+
+:root[data-ui-style="mc"] .utility-bar .utility-weather,
+:root[data-ui-style="mc"] .utility-bar .utility-weather span {
+  color: #ffffff;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.6);
+}
+
+:root[data-ui-style="mc"] .utility-bar .utility-time svg,
+:root[data-ui-style="mc"] .utility-bar .utility-weather svg {
+  color: #8ee55f;
+}
+
+:root[data-ui-style="mc"] .utility-bar .topbar-actions .icon-button,
+:root[data-ui-style="mc"] .utility-bar .topbar-actions button {
+  color: #f6f2e7;
+  border-radius: 0;
+}
+
+:root[data-ui-style="mc"] .utility-bar .topbar-actions .icon-button svg,
+:root[data-ui-style="mc"] .utility-bar .topbar-actions button svg {
+  color: #f6f2e7;
+}
+
+:root[data-ui-style="mc"] .utility-bar .topbar-actions .icon-button:hover,
+:root[data-ui-style="mc"] .utility-bar .topbar-actions button:hover {
+  background: #4a392b;
+  color: #8ee55f;
+}
+
+:root[data-ui-style="mc"] .utility-bar .topbar-actions .icon-button:hover svg,
+:root[data-ui-style="mc"] .utility-bar .topbar-actions button:hover svg {
+  color: #8ee55f;
+}
+
+:root[data-ui-style="mc"] .utility-bar .icon-button:last-child:hover,
+:root[data-ui-style="mc"] .utility-bar .icon-button:last-child:hover svg {
+  background: #5a2520;
+  color: #ff9b93;
+}
+
+:root[data-ui-style="mc"] .utility-bar .icon-button + .icon-button::before,
+:root[data-ui-style="mc"] .utility-bar .utility-weather::before {
+  background: rgba(255, 248, 232, 0.2);
+}
+
+/* Inventory Stone Sidebar */
+:root[data-ui-style="mc"] .sidebar {
+  margin: 0;
+  width: 220px;
+  height: calc(100vh - 56px);
+  border-radius: 0;
+  border: 0;
+  border-right: 2px solid #1e1e1f;
+  background: #d6d3c8;
+  box-shadow: inset 2px 2px 0 #f2efe6, inset -2px 0 0 #a8a395;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-ui-style="mc"] .nav-button,
+:root[data-ui-style="mc"] .sidebar-settings-button {
+  border-radius: 0;
+  border: 2px solid transparent;
+  transition: background-color 0.08s ease, transform 0.06s ease;
+}
+
+:root[data-ui-style="mc"] .nav-button:hover,
+:root[data-ui-style="mc"] .sidebar-settings-button:hover {
+  background: #e9e6dc;
+  border-color: #6b675c;
+  box-shadow: inset 2px 2px 0 #ffffff, inset -2px -2px 0 #c2bdb0;
+}
+
+:root[data-ui-style="mc"] .nav-button.is-active {
+  background: #3c8527;
+  color: #ffffff;
+  border: 2px solid #1e1e1f;
+  box-shadow: inset 0 2px 0 #6cc349, inset 2px 0 0 #52a535, inset -2px 0 0 #2a641c, inset 0 -3px 0 #1d4d13;
+}
+
+:root[data-ui-style="mc"] .nav-button.is-active strong,
+:root[data-ui-style="mc"] .nav-button.is-active > svg {
+  color: #ffffff;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+:root[data-ui-style="mc"] .sidebar-settings-pill {
+  border-radius: 0;
+  border: 1px solid #8d887a;
+  background: #c6c2b5;
+  color: #1e1e1f;
+  box-shadow: inset 1px 1px 0 #a49f91;
+}
+
+/* Quartz / Smooth-Stone Block Panels */
+:root[data-ui-style="mc"] :is(
+  .metric-card,
+  .period-profit-list,
+  .misc-group-card,
+  .profit-summary,
+  .realtime-totals-band,
+  .realtime-detail-layout,
+  .period-hero-sheet,
+  .module-income-scroll,
+  .analysis-selector-card,
+  .analysis-chart-card,
+  .analysis-module-card,
+  .message-list,
+  .period-switcher button,
+  .period-switcher button[data-status="pending-settlement"],
+  .release-card,
+  .release-toolbar,
+  .release-filters,
+  .settings-card
+) {
+  border: 2px solid #2b2b2f;
+  border-radius: 0;
+  background: #f4f3ee;
+  box-shadow: inset 2px 2px 0 #ffffff, inset -2px -2px 0 #c9c4b6, 3px 3px 0 rgba(30, 30, 31, 0.22);
+}
+
+:root[data-ui-style="mc"] .metric-card:hover,
+:root[data-ui-style="mc"] .release-card:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: inset 2px 2px 0 #ffffff, inset -2px -2px 0 #c0baa8, 4px 4px 0 rgba(30, 30, 31, 0.3);
+}
+
+:root[data-ui-style="mc"] .metric-card strong {
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.08);
+}
+
+/* Recessed Minecraft Inventory Slots */
+:root[data-ui-style="mc"] :is(
+  .realtime-list-pane,
+  .period-hero-sheet .period-composition-card,
+  .order-detail-head .order-detail-stats,
+  .misc-group-head,
+  .message-list h3,
+  .settings-theme-segment,
+  .period-source-filter,
+  .community-view-switch,
+  .analysis-source-tabs,
+  .income-ratio-presets
+) {
+  border-radius: 0;
+  background: #ddd9cc;
+  border: 2px solid #7f7a6c;
+  box-shadow: inset 2px 2px 0 #b7b1a1, inset -2px -2px 0 #f7f5ef;
+}
+
+:root[data-ui-style="mc"] :is(
+  .period-source-filter button,
+  .community-view-switch button,
+  .analysis-source-tabs button,
+  .income-ratio-presets button,
+  .settings-theme-option,
+  .release-type-pill,
+  .release-status-pill,
+  .release-tag-option
+) {
+  border-radius: 0;
+}
+
+:root[data-ui-style="mc"] :is(
+  .period-source-filter button.is-active,
+  .community-view-switch button[aria-pressed="true"],
+  .analysis-source-tabs button.is-active,
+  .income-ratio-presets button.is-active,
+  .settings-theme-option.is-selected,
+  .release-type-pill.is-active,
+  .release-status-pill.is-active,
+  .release-tag-option.is-selected
+) {
+  background: #3c8527;
+  color: #ffffff;
+  border: 2px solid #1e1e1f;
+  box-shadow: inset 0 2px 0 #6cc349, inset 0 -2px 0 #1d4d13;
+}
+
+/* Authentic Minecraft Emerald "Play" Primary Buttons */
+:root[data-ui-style="mc"] :is(
+  .panel-tool.primary-tool,
+  .panel-action-group .panel-tool.primary-tool,
+  .primary-action,
+  .income-settings-save,
+  .release-primary-btn,
+  .release-editor-primary
+) {
+  border: 2px solid #1e1e1f;
+  border-radius: 0;
+  background: #3c8527;
+  color: #ffffff;
+  font-weight: 800;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 3px 0 #6cc349, inset 3px 0 0 #52a535, inset -3px 0 0 #2a641c, inset 0 -4px 0 #1d4d13;
+}
+
+:root[data-ui-style="mc"] :is(
+  .panel-tool.primary-tool:hover,
+  .panel-action-group .panel-tool.primary-tool:hover,
+  .primary-action:hover,
+  .income-settings-save:hover,
+  .release-primary-btn:hover,
+  .release-editor-primary:hover
+) {
+  background: #4aa030;
+  box-shadow: inset 0 3px 0 #82d95f, inset 3px 0 0 #62ba44, inset -3px 0 0 #2e711f, inset 0 -4px 0 #215716;
+}
+
+:root[data-ui-style="mc"] :is(
+  .panel-tool.primary-tool:active,
+  .primary-action:active,
+  .income-settings-save:active,
+  .release-primary-btn:active,
+  .release-editor-primary:active
+) {
+  transform: translateY(2px);
+  background: #2a641c;
+  box-shadow: inset 0 3px 0 #1d4d13, inset 0 -2px 0 #52a535;
+}
+
+/* Stone Secondary Buttons & Controls */
+:root[data-ui-style="mc"] :is(
+  .panel-tool,
+  .panel-action-group,
+  .income-settings-cancel,
+  .release-action-btn,
+  .ui-style-card
+) {
+  border-radius: 0;
+  border: 2px solid #2b2b2f;
+  background: #d8d5ca;
+  box-shadow: inset 2px 2px 0 #f6f4ec, inset -2px -2px 0 #a9a495;
+}
+
+:root[data-ui-style="mc"] .ui-style-card.is-selected {
+  border-color: #1e1e1f;
+  background: #eaf5e5;
+  box-shadow: inset 0 0 0 2px #3c8527, 2px 2px 0 #1e1e1f;
+}
+
+/* Minecraft XP-Bar Style Proportion Tracks */
+:root[data-ui-style="mc"] .composition-track,
+:root[data-ui-style="mc"] .metric-share-track {
+  height: 10px;
+  padding: 1px;
+  border: 2px solid #1e1e1f;
+  border-radius: 0;
+  background: #262926;
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+:root[data-ui-style="mc"] .composition-segment,
+:root[data-ui-style="mc"] .composition-segment:first-child,
+:root[data-ui-style="mc"] .composition-segment:last-child,
+:root[data-ui-style="mc"] .composition-segment:only-child {
+  border-radius: 0;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+}
+
+:root[data-ui-style="mc"] .stream-row.stream-button,
+:root[data-ui-style="mc"] .order-row,
+:root[data-ui-style="mc"] .message-row,
+:root[data-ui-style="mc"] .message-reply-bubble {
+  border-radius: 0;
+}
+
+:root[data-ui-style="mc"] .stream-row.stream-button.is-selected {
+  background: #dff4ea;
+  box-shadow: inset 0 0 0 2px #2d7d22;
+}
+
+/* Blocky Minecraft Lever Switch */
+:root[data-ui-style="mc"] .settings-pill-switch {
+  border-radius: 0;
+  border: 2px solid #1e1e1f;
+  background: #9c988c;
+  box-shadow: inset 2px 2px 0 #706d63;
+}
+
+:root[data-ui-style="mc"] .settings-pill-switch.is-on {
+  background: #3c8527;
+  box-shadow: inset 2px 2px 0 #245718;
+}
+
+:root[data-ui-style="mc"] .settings-pill-thumb {
+  border-radius: 0;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  background: #f4f3ee;
+  border: 1.5px solid #1e1e1f;
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #b8b3a4;
+}
+
+:root[data-ui-style="mc"] .settings-state-tag {
+  border-radius: 0;
+  border: 1px solid #8d887a;
+}
+
+:root[data-ui-style="mc"] .settings-state-tag.is-on {
+  background: #d8f0d0;
+  border-color: #3c8527;
+  color: #1f5c14;
+}
+
+/* Minecraft OreUI Settings & Editor Dialogs */
+:root[data-ui-style="mc"] .income-settings-dialog,
+:root[data-ui-style="mc"] .release-editor-modal {
+  border-radius: 0;
+  border: 3px solid #1e1e1f;
+  background: #d6d3c8;
+  box-shadow: inset 2px 2px 0 #f4f2eb, inset -2px -2px 0 #9f9b8e, 8px 8px 0 rgba(0, 0, 0, 0.35);
+}
+
+:root[data-ui-style="mc"] .income-settings-header {
+  background: #3b2d22;
+  color: #ffffff;
+  border-bottom: 4px solid #3c8527;
+}
+
+:root[data-ui-style="mc"] .income-settings-header h2 {
+  color: #ffffff;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+:root[data-ui-style="mc"] .income-settings-subtitle {
+  color: #d6cfc2;
+}
+
+:root[data-ui-style="mc"] .income-settings-header .icon-button {
+  border-radius: 0;
+  border: 2px solid #1e1e1f;
+  background: #5b4636;
+  color: #ffffff;
+}
+
+:root[data-ui-style="mc"] .income-settings-actions {
+  background: #cbc7ba;
+  border-top: 2px solid #8d887a;
+}
+
+/* Minecraft Dark Mode — Deepslate, Polished Blackstone & Diamond Ore */
+:root[data-ui-style="mc"][data-theme="dark"] {
+  --apple-canvas: #15171c;
+  --apple-surface: #232730;
+  --apple-ink: #f0f2f5;
+  --apple-ink-secondary: #cfd5df;
+  --apple-ink-muted: #939cab;
+  --apple-separator: #363c48;
+  --apple-separator-strong: #4a5263;
+  --apple-blue: #36c465;
+  --apple-blue-hover: #4cd97a;
+  --apple-blue-soft: rgba(54, 196, 101, 0.18);
+  --apple-amber: #f2c12e;
+  --apple-green: #36c465;
+  --surface-border: #0a0b0e;
+  --surface-border-hover: #38c9d4;
+  --card-shadow: inset 2px 2px 0 #373d4a, inset -2px -2px 0 #14171d, 3px 3px 0 rgba(0, 0, 0, 0.48);
+  --background: #15171c;
+  --panel: #232730;
+  --ink: #f0f2f5;
+  --muted: #939cab;
+  --line: #363c48;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .utility-bar {
+  background: #1a1d24;
+  color: #f5f7fa;
+  border-bottom: 4px solid #2eb85c;
+  box-shadow: inset 0 2px 0 #2d323e, 0 2px 0 #090a0d;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .utility-bar .utility-context,
+:root[data-ui-style="mc"][data-theme="dark"] .utility-bar .topbar-actions {
+  background: #111318;
+  border-color: #090a0d;
+  color: #f5f7fa;
+  box-shadow: inset 2px 2px 0 #2b303c, inset -2px -2px 0 #090a0d;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .utility-bar .utility-time,
+:root[data-ui-style="mc"][data-theme="dark"] .utility-bar .utility-time time {
+  color: #7eeef5;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .utility-bar .utility-time svg,
+:root[data-ui-style="mc"][data-theme="dark"] .utility-bar .utility-weather svg {
+  color: #5ae07c;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .utility-bar .topbar-actions .icon-button:hover,
+:root[data-ui-style="mc"][data-theme="dark"] .utility-bar .topbar-actions button:hover {
+  background: #242a36;
+  color: #5ae07c;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .utility-bar .topbar-actions .icon-button:hover svg,
+:root[data-ui-style="mc"][data-theme="dark"] .utility-bar .topbar-actions button:hover svg {
+  color: #5ae07c;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .sidebar {
+  background: #1c2028;
+  border-right: 2px solid #090a0d;
+  box-shadow: inset 2px 2px 0 #303644, inset -2px 0 0 #101217;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .nav-button:hover,
+:root[data-ui-style="mc"][data-theme="dark"] .sidebar-settings-button:hover {
+  background: #292e3a;
+  border-color: #4a5263;
+  box-shadow: inset 2px 2px 0 #3b4252, inset -2px -2px 0 #151820;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .nav-button.is-active {
+  background: #2a8544;
+  border-color: #090a0d;
+  box-shadow: inset 0 2px 0 #5ae07c, inset 2px 0 0 #3eb85f, inset -2px 0 0 #1d5e30, inset 0 -3px 0 #144221;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .sidebar-settings-pill {
+  background: #14171d;
+  border-color: #363c48;
+  color: #cfd5df;
+  box-shadow: none;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] :is(
+  .metric-card,
+  .period-profit-list,
+  .period-profit-card,
+  .misc-group-card,
+  .profit-summary,
+  .realtime-totals-band,
+  .realtime-detail-layout,
+  .order-detail-panel,
+  .order-detail-head,
+  .period-hero-sheet,
+  .module-income-scroll,
+  .analysis-selector-card,
+  .analysis-chart-card,
+  .analysis-module-card,
+  .message-list,
+  .message-row,
+  .period-switcher button,
+  .release-card,
+  .release-toolbar,
+  .release-filters,
+  .settings-card
+) {
+  background: #232730;
+  border: 2px solid #0a0b0e;
+  box-shadow: inset 2px 2px 0 #373d4a, inset -2px -2px 0 #14171d, 3px 3px 0 rgba(0, 0, 0, 0.48);
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] :is(
+  .realtime-list-pane,
+  .period-hero-sheet .period-composition-card,
+  .order-detail-head .order-detail-stats,
+  .misc-group-head,
+  .message-list h3,
+  .settings-theme-segment,
+  .period-source-filter,
+  .community-view-switch,
+  .analysis-source-tabs,
+  .income-ratio-presets
+) {
+  background: #171a21;
+  border: 2px solid #0a0b0e;
+  box-shadow: inset 2px 2px 0 #0d0f14, inset -2px -2px 0 #2e3442;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] :is(
+  .panel-tool,
+  .panel-action-group,
+  .income-settings-cancel,
+  .release-action-btn,
+  .ui-style-card
+) {
+  background: #2b303c;
+  border-color: #0a0b0e;
+  color: #f0f2f5;
+  box-shadow: inset 2px 2px 0 #414859, inset -2px -2px 0 #171a21;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .ui-style-card.is-selected {
+  background: #1f3328;
+  border-color: #36c465;
+  box-shadow: inset 0 0 0 2px #36c465, 2px 2px 0 #090a0d;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .stream-row.stream-button.is-selected {
+  background: #19353c;
+  box-shadow: inset 0 0 0 2px #38c9d4;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .settings-pill-switch {
+  background: #2f3542;
+  border-color: #090a0d;
+  box-shadow: inset 2px 2px 0 #14171d;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .settings-pill-switch.is-on {
+  background: #2a8544;
+  box-shadow: inset 2px 2px 0 #164824;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .settings-pill-thumb {
+  background: #e5e8ef;
+  border-color: #090a0d;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .settings-state-tag.is-on {
+  background: rgba(54, 196, 101, 0.2);
+  border-color: #36c465;
+  color: #6ee799;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .income-settings-dialog,
+:root[data-ui-style="mc"][data-theme="dark"] .release-editor-modal {
+  background: #1c2028;
+  border-color: #090a0d;
+  box-shadow: inset 2px 2px 0 #323846, inset -2px -2px 0 #101217, 8px 8px 0 rgba(0, 0, 0, 0.55);
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .income-settings-header {
+  background: #14171d;
+  border-bottom: 4px solid #2eb85c;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .income-settings-header .icon-button {
+  background: #2b303c;
+  border-color: #090a0d;
+}
+
+:root[data-ui-style="mc"][data-theme="dark"] .income-settings-actions {
+  background: #171a21;
+  border-top: 2px solid #2d3340;
+}
+
+/* ---------- Mobile Collapse Safety Across All Docked UI Systems ---------- */
+
+@media (max-width: 760px) {
+  :root[data-ui-style="windows"] .sidebar,
+  :root[data-ui-style="win7"] .sidebar,
+  :root[data-ui-style="material"] .sidebar,
+  :root[data-ui-style="brutalist"] .sidebar,
+  :root[data-ui-style="terminal"] .sidebar,
+  :root[data-ui-style="mc"] .sidebar {
+    margin: 0;
+    width: 100%;
+    height: auto;
+    border-right: 0;
+    border-radius: 0;
+  }
+}

@@ -1,0 +1,53 @@
+/* Native Desktop App Window Chrome Integration */
+
+/* macOS hiddenInset titlebar: traffic lights integrate seamlessly into frosted utility-bar */
+html.mcdev-desktop-mac .utility-bar {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+html.mcdev-desktop-mac .utility-bar button,
+html.mcdev-desktop-mac .utility-bar a,
+html.mcdev-desktop-mac .utility-bar input,
+html.mcdev-desktop-mac .utility-bar select,
+html.mcdev-desktop-mac .utility-bar [role="button"],
+html.mcdev-desktop-mac .utility-bar .platform-name-display,
+html.mcdev-desktop-mac .utility-bar .utility-context,
+html.mcdev-desktop-mac .utility-bar .topbar-actions {
+  -webkit-app-region: no-drag;
+}
+
+/* Leave clean room on the left of macOS utility-bar for native traffic lights without clipping platform name */
+html.mcdev-desktop-mac .utility-bar {
+  grid-template-columns: 268px minmax(0, 1fr) auto auto !important;
+}
+
+html.mcdev-desktop-mac .utility-brand {
+  padding-left: 78px !important;
+  padding-right: 8px !important;
+  justify-content: flex-start !important;
+}
+
+html.mcdev-desktop-mac .utility-brand .platform-name-display {
+  padding-left: 6px !important;
+  padding-right: 6px !important;
+}
+
+/* On auth screen, give a clean invisible top drag region for moving the macOS window */
+html.mcdev-desktop-mac .auth-shell::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 36px;
+  -webkit-app-region: drag;
+  z-index: 60;
+  pointer-events: none;
+}
+
+html.mcdev-desktop-mac .auth-top-controls,
+html.mcdev-desktop-mac .auth-top-controls button {
+  -webkit-app-region: no-drag;
+  z-index: 75;
+}

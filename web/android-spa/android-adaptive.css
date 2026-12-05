@@ -1,0 +1,866 @@
+/* ==========================================================================
+   Android Phone & Tablet Adaptive Overlay
+   Preserves 100% of MCDevManager's real desktop UI, Apple HIG glass, 7 styles,
+   5 Apple palettes, and dark mode — fixes portrait phone & portrait tablet
+   layouts cleanly while keeping full desktop layout on landscape tablets.
+   ========================================================================== */
+
+:root {
+  --safe-top: 0px;
+  --safe-bottom: 0px;
+  --safe-left: 0px;
+  --safe-right: 0px;
+}
+
+html,
+body {
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Hide drawer & mobile bottom nav on wide landscape tablets (>= 900px) */
+.android-drawer-trigger,
+.android-drawer-weather,
+.android-drawer-backdrop,
+.android-mobile-bottom-nav {
+  display: none;
+}
+
+/* Edge-to-edge safe-area insets */
+.utility-bar {
+  top: 0;
+  padding-top: var(--safe-top);
+  height: calc(56px + var(--safe-top));
+}
+
+.app-shell {
+  padding-top: calc(56px + var(--safe-top));
+}
+
+.sidebar {
+  top: calc(68px + var(--safe-top));
+  height: calc(100dvh - 80px - var(--safe-top) - var(--safe-bottom));
+  -webkit-overflow-scrolling: touch;
+}
+
+.auth-screen,
+.auth-shell {
+  padding-top: calc(24px + var(--safe-top));
+  padding-bottom: calc(28px + var(--safe-bottom));
+}
+
+/* Touch horizontal scrolling on tables */
+.table-wrap,
+.period-table-wrap,
+.analysis-table-wrap,
+.order-table-wrap,
+.release-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ==================== LANDSCAPE TABLET (>= 900px) ====================
+   Full desktop layout with persistent left glass sidebar. Also overrides the
+   old desktop 761-960px icon-only collapse rule for 900px-960px tablets. */
+@media (min-width: 900px) and (max-width: 1020px) {
+  .app-shell {
+    grid-template-columns: 210px minmax(0, 1fr) !important;
+  }
+
+  .utility-bar {
+    grid-template-columns: 210px minmax(0, 1fr) auto auto !important;
+  }
+
+  .sidebar {
+    width: calc(100% - 20px) !important;
+    margin: 10px !important;
+    padding: 14px 10px 12px !important;
+  }
+
+  .sidebar .account-card {
+    display: grid !important;
+  }
+
+  .sidebar .sidebar-section-label {
+    display: block !important;
+  }
+
+  .sidebar .nav-button {
+    justify-content: flex-start !important;
+    padding: 9px 10px !important;
+  }
+
+  .sidebar .nav-button span,
+  .sidebar .sidebar-settings-button > span {
+    display: flex !important;
+  }
+
+  .utility-time {
+    display: none !important;
+  }
+
+  .utility-weather {
+    border-left: 0 !important;
+    padding-left: 4px !important;
+    max-width: 210px;
+  }
+}
+
+/* ==================== PORTRAIT MODE (< 900px) ====================
+   Covers ALL portrait phones (360-440px) AND portrait tablets (600-899px).
+   Gives main workspace 100% full screen width with a clean slide-out drawer
+   (preserving exact desktop vertical sidebar design) + frosted bottom bar. */
+@media (max-width: 899px) {
+  .app-shell {
+    display: block !important;
+    grid-template-columns: 1fr !important;
+    padding-top: calc(54px + var(--safe-top)) !important;
+    padding-bottom: calc(74px + var(--safe-bottom)) !important;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  /* Clean opaque-frosted single-row top utility bar */
+  .utility-bar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    height: calc(54px + var(--safe-top)) !important;
+    padding: var(--safe-top) 12px 0 54px !important;
+    grid-template-columns: none !important;
+    grid-template-rows: none !important;
+    background: rgba(245, 245, 247, 0.94) !important;
+    backdrop-filter: blur(22px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+    z-index: 48 !important;
+  }
+
+  :root[data-theme="dark"] .utility-bar {
+    background: rgba(20, 20, 24, 0.94) !important;
+  }
+
+  .utility-brand {
+    width: auto !important;
+    max-width: 200px;
+    padding: 0 4px !important;
+    flex: 1 1 auto;
+    justify-content: flex-start !important;
+    font-size: 15px !important;
+    border-right: 0 !important;
+  }
+
+  .platform-name-display {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 8px !important;
+    justify-content: flex-start !important;
+  }
+
+  .platform-name-display .platform-name-viewport {
+    justify-content: flex-start !important;
+  }
+
+  /* Show clean single-line page title on portrait tablets (600-899px), hide on narrow phones (<600px) */
+  .utility-bar h1 {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: 15px !important;
+    padding-left: 10px !important;
+    margin: 0 !important;
+    border-left: 1px solid var(--surface-border, rgba(60, 60, 67, 0.14));
+    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .utility-context {
+    display: flex !important;
+    align-items: center !important;
+    min-width: 0;
+    padding: 0 10px !important;
+    height: 34px !important;
+  }
+
+  .utility-time {
+    display: none !important;
+  }
+
+  .utility-weather {
+    border-left: 0 !important;
+    padding-left: 0 !important;
+    font-size: 12px !important;
+    max-width: 190px;
+  }
+
+  .utility-weather span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .utility-context-group {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    flex: 0 0 auto !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+
+  .utility-bar .topbar-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+
+  .utility-bar .icon-button {
+    width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    min-width: 34px !important;
+  }
+
+  /* Hamburger drawer toggle button */
+  .android-drawer-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: calc(var(--safe-top) + 10px);
+    left: 10px;
+    z-index: 64;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-pill, 999px);
+    border: 1px solid var(--surface-border, rgba(60, 60, 67, 0.14));
+    background: var(--apple-surface, rgba(255, 255, 255, 0.92));
+    color: var(--apple-ink, #1d1d1f);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  }
+
+  :root[data-theme="dark"] .android-drawer-trigger {
+    background: #242428;
+    color: #f5f5f7;
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+
+  .android-drawer-weather {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    position: fixed;
+    top: calc(var(--safe-top) + 12px);
+    left: 52px;
+    max-width: calc(min(276px, 80vw) - 64px);
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: rgba(118, 118, 128, 0.1);
+    color: var(--apple-ink-secondary, #6e6e73);
+    font-size: 12px;
+    font-weight: 600;
+    z-index: 64;
+    pointer-events: none;
+  }
+
+  .android-drawer-weather svg {
+    flex-shrink: 0;
+    color: var(--apple-blue, #007aff);
+  }
+
+  .android-drawer-weather span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :root[data-theme="dark"] .android-drawer-weather {
+    background: rgba(255, 255, 255, 0.08);
+    color: #b1b1bb;
+  }
+
+  /* ===== Slide-Out Drawer: RESTORE EXACT DESKTOP VERTICAL SIDEBAR ===== */
+  .sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    margin: 0 !important;
+    width: min(276px, 80vw) !important;
+    height: 100dvh !important;
+    padding: calc(var(--safe-top) + 56px) 12px calc(var(--safe-bottom) + 18px) !important;
+    border-radius: 0 22px 22px 0 !important;
+    border-right: 1px solid var(--surface-border, rgba(60, 60, 67, 0.14)) !important;
+    background: rgba(255, 255, 255, 0.96) !important;
+    backdrop-filter: blur(28px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+    z-index: 60 !important;
+    transform: translateX(-108%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow-y: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+  }
+
+  :root[data-theme="dark"] .sidebar {
+    background: rgba(24, 24, 28, 0.96) !important;
+  }
+
+  html.android-drawer-open .sidebar {
+    transform: translateX(0);
+    box-shadow: 10px 0 38px rgba(0, 0, 0, 0.26);
+  }
+
+  /* Restore Account Card inside drawer */
+  .sidebar .account-card {
+    display: grid !important;
+    grid-template-columns: 38px minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    padding: 8px 10px 14px !important;
+    margin-bottom: 4px !important;
+    border-bottom: 1px solid var(--surface-border, rgba(60, 60, 67, 0.12)) !important;
+    text-align: left !important;
+  }
+
+  .sidebar .account-card > div {
+    display: block !important;
+    min-width: 0 !important;
+  }
+
+  /* Restore Section Labels inside drawer */
+  .sidebar .sidebar-section-label {
+    display: block !important;
+    padding: 10px 10px 4px !important;
+    margin-top: 2px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    color: var(--apple-ink-muted, #8e8e93) !important;
+    text-align: left !important;
+  }
+
+  /* Override surfaces.css & glass-and-chrome.css horizontal 4-col pill nav-list! */
+  .sidebar .nav-list {
+    display: flex !important;
+    flex-direction: column !important;
+    grid-template-columns: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 3px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    width: 100% !important;
+  }
+
+  .sidebar .nav-button {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-height: 40px !important;
+    padding: 8px 12px !important;
+    border: 1px solid transparent !important;
+    border-radius: 12px !important;
+    text-align: left !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .sidebar .nav-button.is-active {
+    background: rgba(0, 122, 255, 0.12) !important;
+    color: var(--apple-blue, #007aff) !important;
+    border-color: transparent !important;
+  }
+
+  :root[data-theme="dark"] .sidebar .nav-button.is-active {
+    background: rgba(10, 132, 255, 0.2) !important;
+    color: #60a5fa !important;
+  }
+
+  .sidebar .nav-button > svg {
+    flex: 0 0 18px !important;
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  .sidebar .nav-button span {
+    display: flex !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .sidebar .nav-button strong {
+    font-size: 13.5px !important;
+    font-weight: 650 !important;
+    white-space: nowrap !important;
+  }
+
+  .sidebar .nav-button small {
+    display: none !important;
+  }
+
+  /* Restore Preferences button neatly pinned at bottom of drawer */
+  .sidebar .sidebar-preferences {
+    display: block !important;
+    width: 100% !important;
+    align-self: stretch !important;
+    margin-top: auto !important;
+    padding-top: 12px !important;
+    border-top: 1px solid var(--surface-border, rgba(60, 60, 67, 0.12)) !important;
+  }
+
+  .sidebar .sidebar-settings-button {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    padding: 9px 12px !important;
+    border-radius: 12px !important;
+  }
+
+  .sidebar .sidebar-settings-button > span {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  .android-drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+
+  /* Sleek frosted mobile bottom bar */
+  .android-mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 2px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    padding: 6px 8px calc(var(--safe-bottom) + 6px);
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border-top: 1px solid var(--surface-border, rgba(60, 60, 67, 0.12));
+  }
+
+  :root[data-theme="dark"] .android-mobile-bottom-nav {
+    background: rgba(22, 22, 26, 0.94);
+    border-top-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .android-mobile-bottom-nav button {
+    border: 0;
+    background: transparent;
+    color: var(--apple-ink-muted, #6e6e73);
+    border-radius: 12px;
+    padding: 5px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 10.5px;
+    font-weight: 650;
+    line-height: 1.1;
+  }
+
+  .android-mobile-bottom-nav button.is-active {
+    color: var(--apple-blue, #007aff);
+    background: rgba(0, 122, 255, 0.1);
+  }
+
+  :root[data-theme="dark"] .android-mobile-bottom-nav button.is-active {
+    color: #60a5fa;
+    background: rgba(10, 132, 255, 0.18);
+  }
+
+  /* Workspace spacing */
+  .workspace,
+  .dashboard-main,
+  .content-area {
+    padding: 14px !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  /* Prevent KPI figures from ever wrapping mid-number */
+  .metric-card strong,
+  .period-profit-copy strong {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Action toolbar pill wraps into a neat rounded card instead of a giant puffy oval */
+  .panel-action-group {
+    border-radius: 16px !important;
+    padding: 7px 8px !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  /* Preferences modal: crisp single-row horizontal tabs + generous scrollable body */
+  .income-settings-dialog {
+    width: calc(100vw - 20px) !important;
+    max-width: 560px !important;
+    height: min(86dvh, 700px) !important;
+    max-height: calc(88dvh - var(--safe-top) - var(--safe-bottom)) !important;
+    border-radius: 20px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .settings-shell {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  .settings-sidebar {
+    width: 100% !important;
+    padding: 12px 12px 8px !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--surface-border, rgba(60, 60, 67, 0.12)) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  .settings-sidebar-brand {
+    padding: 0 4px !important;
+    border-bottom: 0 !important;
+  }
+
+  .settings-sidebar-brand h2 {
+    font-size: 16px !important;
+    line-height: 1.25 !important;
+  }
+
+  .settings-sidebar-caption,
+  .settings-sidebar-foot,
+  .settings-nav-copy small {
+    display: none !important;
+  }
+
+  .settings-menu-sidebar {
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    gap: 6px !important;
+    padding: 0 0 2px !important;
+    border: 0 !important;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .settings-menu-sidebar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .settings-nav-item {
+    width: auto !important;
+    min-width: 0 !important;
+    flex: 0 0 auto !important;
+    min-height: 34px !important;
+    padding: 6px 10px !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+    border-radius: 999px !important;
+  }
+
+  .settings-nav-item svg {
+    width: 14px !important;
+    height: 14px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .settings-nav-copy strong {
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+  }
+
+  .settings-main {
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .income-settings-header {
+    padding: 10px 14px !important;
+  }
+
+  .income-settings-header h3 {
+    font-size: 15px !important;
+  }
+
+  .income-settings-subtitle {
+    font-size: 12px !important;
+  }
+
+  .settings-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    padding: 12px 14px !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .settings-section-head {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 2px !important;
+  }
+
+  /* Keep 0.33 默认 / 0.34 常规 / 1.00 流水 on clean single lines */
+  .income-ratio-presets {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    border-radius: 14px !important;
+    padding: 6px !important;
+  }
+
+  .income-ratio-presets button {
+    white-space: nowrap !important;
+    font-size: 12.5px !important;
+    padding: 7px 8px !important;
+  }
+
+  /* Mailbox, Account Center & Resource Detail modals */
+  .mailbox-modal,
+  .account-modal,
+  .detail-modal,
+  .release-modal {
+    width: calc(100vw - 16px) !important;
+    max-width: 720px !important;
+    max-height: calc(90dvh - var(--safe-top) - var(--safe-bottom)) !important;
+    border-radius: 20px !important;
+  }
+}
+
+/* ==================== NARROW PORTRAIT PHONE (< 600px) ====================
+   Fine-tuned single-column stacking for 360px-440px phone screens. */
+@media (max-width: 599px) {
+  .utility-bar h1,
+  .utility-context {
+    display: none !important;
+  }
+
+  .workspace,
+  .dashboard-main,
+  .content-area {
+    padding: 12px !important;
+  }
+
+  /* Overview KPI cards: full width with comfortable numbers */
+  .overview-metrics,
+  .kpi-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  .metric-card strong {
+    font-size: 28px !important;
+  }
+
+  /* Analysis 2x2 KPI cards: vertical icon-over-text stack so full width prevents awkward 1-char wraps */
+  .analysis-kpi-grid,
+  .sync-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .analysis-kpi-grid .stage-card {
+    grid-template-columns: minmax(0, 1fr) !important;
+    padding: 13px 13px !important;
+    gap: 8px !important;
+    border-radius: 16px !important;
+  }
+
+  .analysis-kpi-grid .stage-card .stage-card-icon {
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 9px !important;
+  }
+
+  .analysis-kpi-grid .stage-card strong {
+    font-size: 20px !important;
+    line-height: 1.2 !important;
+  }
+
+  .analysis-kpi-grid .stage-card span,
+  .analysis-kpi-grid .stage-card small {
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+    word-break: keep-all;
+  }
+
+  /* Full-width action group bar on phone */
+  .panel-action-group {
+    width: 100% !important;
+    justify-content: flex-start !important;
+  }
+
+  .dashboard-grid,
+  .message-columns,
+  .period-profit-card,
+  .period-overview-grid,
+  .realtime-split-grid,
+  .analysis-layout,
+  .lobby-goods-layout,
+  .release-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .period-profit-card {
+    gap: 10px !important;
+  }
+
+  .period-profit-side {
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  .panel {
+    padding: 14px !important;
+    border-radius: 18px !important;
+  }
+
+  .panel-header,
+  .panel-toolbar,
+  .period-overview-heading {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Auth gate: crisp full-width phone card with non-overlapping top header bar */
+  .auth-top-controls {
+    top: calc(12px + var(--safe-top)) !important;
+    right: 14px !important;
+  }
+
+  .auth-screen,
+  .auth-shell {
+    grid-template-columns: 1fr !important;
+    padding: calc(14px + var(--safe-top)) 14px calc(24px + var(--safe-bottom)) !important;
+    gap: 12px !important;
+    align-content: start !important;
+  }
+
+  .auth-hero {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    min-height: 40px !important;
+    padding: 0 4px !important;
+    gap: 0 !important;
+  }
+
+  .auth-hero .auth-brand {
+    text-align: left !important;
+  }
+
+  .auth-hero .auth-brand strong {
+    font-size: 18px !important;
+    line-height: 1.15 !important;
+  }
+
+  .auth-hero .auth-brand strong span {
+    font-size: 9px !important;
+  }
+
+  .auth-hero .auth-copy,
+  .auth-hero .auth-status-grid {
+    display: none !important;
+  }
+
+  .auth-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 20px 16px !important;
+    border-radius: 22px !important;
+  }
+
+  /* Stacked Mailbox modal on phone */
+  .mailbox-modal-head,
+  .mailbox-filter-bar {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 12px 14px !important;
+  }
+
+  .mailbox-head-actions {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  .mailbox-type-pills {
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    max-width: 100%;
+    padding-bottom: 2px;
+  }
+
+  .mailbox-body {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: minmax(170px, 42%) minmax(0, 1fr) !important;
+  }
+
+  .mailbox-list-pane {
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--surface-border, rgba(60, 60, 67, 0.12)) !important;
+  }
+}
+
+/* ==================== PORTRAIT TABLET (600px ~ 899px) ====================
+   Full 740px+ canvas with crisp 3-col KPI cards, unclipped Period Profit rows,
+   and 2-col split views (Comments + Feedback side-by-side). */
+@media (min-width: 600px) and (max-width: 899px) {
+  .workspace,
+  .dashboard-main,
+  .content-area {
+    padding: 18px 20px !important;
+  }
+
+  .metric-card strong {
+    font-size: 26px !important;
+  }
+
+  .period-profit-card {
+    grid-template-columns: minmax(175px, 0.9fr) minmax(190px, 1fr) 118px !important;
+    gap: 14px !important;
+  }
+
+  .period-profit-action {
+    width: 112px !important;
+    white-space: nowrap !important;
+  }
+}

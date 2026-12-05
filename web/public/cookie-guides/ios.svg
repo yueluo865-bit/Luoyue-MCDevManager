@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520" role="img" aria-label="iOS Safari 远程检查 Cookie 示意图">
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#eef6ff"/>
+      <stop offset="1" stop-color="#e3fbf1"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="20" stdDeviation="18" flood-color="#173635" flood-opacity=".18"/>
+    </filter>
+  </defs>
+  <rect width="900" height="520" rx="32" fill="url(#bg)"/>
+  <rect x="90" y="100" width="220" height="340" rx="34" fill="#161f24" filter="url(#shadow)"/>
+  <rect x="112" y="132" width="176" height="276" rx="24" fill="#f7fbff"/>
+  <rect x="142" y="154" width="116" height="18" rx="9" fill="#dce5ed"/>
+  <text x="200" y="218" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" font-weight="950" fill="#1d3025">Safari</text>
+  <rect x="134" y="242" width="132" height="42" rx="14" fill="#e6f4ff"/>
+  <text x="200" y="268" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="900" fill="#38627a">mcdev.webapp.163.com</text>
+  <rect x="132" y="332" width="136" height="34" rx="17" fill="#dff4e4"/>
+  <text x="200" y="354" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="900" fill="#198a25">已登录</text>
+  <path d="M324 260h90" stroke="#38a084" stroke-width="8" stroke-linecap="round"/>
+  <path d="M394 238l34 22-34 22" fill="none" stroke="#38a084" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="430" y="88" width="378" height="352" rx="24" fill="#ffffff" filter="url(#shadow)"/>
+  <rect x="430" y="88" width="378" height="54" rx="24" fill="#f6f7f4"/>
+  <circle cx="460" cy="115" r="8" fill="#ff6b5d"/>
+  <circle cx="484" cy="115" r="8" fill="#f0b83f"/>
+  <circle cx="508" cy="115" r="8" fill="#55bf4a"/>
+  <text x="708" y="121" font-family="Arial, sans-serif" font-size="15" font-weight="900" fill="#607066">Mac Safari 开发</text>
+  <rect x="462" y="170" width="314" height="48" rx="14" fill="#eaf8f4"/>
+  <text x="482" y="201" font-family="Arial, sans-serif" font-size="15" font-weight="950" fill="#138a73">开发菜单：iPhone 页面</text>
+  <rect x="462" y="236" width="314" height="150" rx="18" fill="#fbfcf9" stroke="#dce8df"/>
+  <text x="490" y="274" font-family="Arial, sans-serif" font-size="16" font-weight="950" fill="#203425">储存空间 / Cookie</text>
+  <rect x="490" y="296" width="246" height="48" rx="14" fill="#e9fbf7" stroke="#49bea8" stroke-width="2"/>
+  <text x="512" y="327" font-family="Arial, sans-serif" font-size="16" font-weight="950" fill="#128a74">NTES_SESS</text>
+  <text x="552" y="418" font-family="Arial, sans-serif" font-size="18" font-weight="950" fill="#128a74">iOS 远程检查</text>
+</svg>
