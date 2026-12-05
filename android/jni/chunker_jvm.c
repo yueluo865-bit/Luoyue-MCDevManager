@@ -1,9 +1,12 @@
 /*
- * Minimal JNI helper to launch a runtime-downloaded OpenJDK 17 (Android ARM64)
- * via dlopen() + JLI_Launch() inside an isolated :chunker worker process.
+ * Direct JNI_CreateJavaVM launcher for runtime-downloaded OpenJDK 17 (Android ARM64)
+ * inside an isolated :chunker worker process.
  *
- * Compatible with Android 10-15+ (targetSdk 34, SELinux app_data_file execve
- * restriction) and 16 KB ELF page alignment.
+ * Bypasses libjli.so / JLI_Launch() completely to avoid OpenJDK mobile ec28559's
+ * SetExecname("/proc/self/exe") -> execve("/system/bin/app_process64") re-exec bug
+ * under Android 10-15+ SELinux.
+ *
+ * Compiled with -Wl,-z,max-page-size=16384 for Android 15+ 16 KB page alignment.
  */
 #define _GNU_SOURCE
 #include <android/log.h>
@@ -19,6 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <ucontext.h>
 #include <unistd.h>
 
 #define LOG_TAG "ChunkerJvm"
@@ -26,25 +30,28 @@
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 
 typedef void (*android_update_LD_LIBRARY_PATH_t)(const char *);
+typedef jint (*JNI_CreateJavaVM_fn)(JavaVM **pvm, void **penv, void *args);
 
-typedef jint (*JLI_Launch_func)(
-    int argc, char **argv,
-    int jargc, const char **jargv,
-    int appclassc, const char **appclassv,
-    const char *fullversion,
-    const char *dotversion,
-    const char *pname,
-    const char *lname,
-    jboolean javaargs,
-    jboolean cpwildcard,
-    jboolean javaw,
-    jint ergo
-);
+/* Standard HotSpot JavaVMOption / JavaVMInitArgs ABI (matches OpenJDK 17 jni.h) */
+typedef struct {
+    char *optionString;
+    void *extraInfo;
+} HsJavaVMOption;
+
+typedef struct {
+    jint version;
+    jint nOptions;
+    HsJavaVMOption *options;
+    jboolean ignoreUnrecognized;
+} HsJavaVMInitArgs;
 
 static char g_exit_path[640] = {0};
 static char g_stage_path[640] = {0};
 static volatile const char *g_stage = "init";
 static volatile sig_atomic_t g_exit_written = 0;
+static volatile pid_t g_jvm_tid = 0;
+static struct sigaction g_prev_segv_sa;
+static bool g_has_prev_segv = false;
 static uint8_t g_alt_stack_mem[64 * 1024];
 
 static void write_all_fd(int fd, const char *buf, size_t len) {
@@ -139,10 +146,13 @@ static void write_exit_json(const char *exit_path, int exit_code, const char *er
     close(fd);
 }
 
-/* Async-signal-safe integer/hex append helpers */
 static size_t append_str(char *dst, size_t cap, size_t pos, const char *s) {
     if (!s) return pos;
-    while (*s && pos + 1 < cap) dst[pos++] = *s++;
+    while (*s && pos + 1 < cap) {
+        char c = *s++;
+        if (c == '"' || c == '\\' || c == '\n' || c == '\r') c = ' ';
+        dst[pos++] = c;
+    }
     dst[pos] = '\0';
     return pos;
 }
@@ -197,12 +207,22 @@ static const char *sig_name(int sig) {
 }
 
 static void fatal_signal_handler(int sig, siginfo_t *info, void *ucontext) {
-    (void)ucontext;
+    /* Chain non-JVM-thread SIGSEGV back to Android ART's original handler */
+    if (sig == SIGSEGV && g_has_prev_segv && g_jvm_tid != 0 && gettid() != g_jvm_tid) {
+        if ((g_prev_segv_sa.sa_flags & SA_SIGINFO) && g_prev_segv_sa.sa_sigaction) {
+            g_prev_segv_sa.sa_sigaction(sig, info, ucontext);
+            return;
+        } else if (g_prev_segv_sa.sa_handler && g_prev_segv_sa.sa_handler != SIG_DFL && g_prev_segv_sa.sa_handler != SIG_IGN) {
+            g_prev_segv_sa.sa_handler(sig);
+            return;
+        }
+    }
+
     if (!g_exit_written && g_exit_path[0]) {
         g_exit_written = 1;
         int fd = open(g_exit_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
         if (fd >= 0) {
-            char buf[384];
+            char buf[640];
             size_t pos = 0;
             pos = append_str(buf, sizeof(buf), pos, "{\"exitCode\":-");
             pos = append_int(buf, sizeof(buf), pos, sig);
@@ -219,6 +239,28 @@ static void fatal_signal_handler(int sig, siginfo_t *info, void *ucontext) {
                 pos = append_str(buf, sizeof(buf), pos, " addr=");
                 pos = append_hex(buf, sizeof(buf), pos, (uintptr_t)info->si_addr);
             }
+#if defined(__aarch64__)
+            if (ucontext) {
+                ucontext_t *uc = (ucontext_t *)ucontext;
+                uintptr_t pc = (uintptr_t)uc->uc_mcontext.pc;
+                pos = append_str(buf, sizeof(buf), pos, " pc=");
+                pos = append_hex(buf, sizeof(buf), pos, pc);
+                Dl_info dli;
+                if (dladdr((void *)pc, &dli) && dli.dli_fname) {
+                    const char *base = strrchr(dli.dli_fname, '/');
+                    base = base ? (base + 1) : dli.dli_fname;
+                    pos = append_str(buf, sizeof(buf), pos, " in ");
+                    pos = append_str(buf, sizeof(buf), pos, base);
+                    pos = append_str(buf, sizeof(buf), pos, "+");
+                    pos = append_hex(buf, sizeof(buf), pos, pc - (uintptr_t)dli.dli_fbase);
+                    if (dli.dli_sname) {
+                        pos = append_str(buf, sizeof(buf), pos, "(");
+                        pos = append_str(buf, sizeof(buf), pos, dli.dli_sname);
+                        pos = append_str(buf, sizeof(buf), pos, ")");
+                    }
+                }
+            }
+#endif
             pos = append_str(buf, sizeof(buf), pos, "\"}\n");
             write_all_fd(fd, buf, pos);
             close(fd);
@@ -231,7 +273,7 @@ static void on_jvm_atexit(void) {
     fflush(stdout);
     fflush(stderr);
     if (!g_exit_written && g_exit_path[0]) {
-        write_exit_json(g_exit_path, 1, "JVM called exit() directly during launch/execution");
+        write_exit_json(g_exit_path, 1, "JVM called exit() directly");
     }
 }
 
@@ -305,41 +347,110 @@ static void *stdin_watcher_thread(void *arg) {
 }
 
 typedef struct {
-    JLI_Launch_func pJLI_Launch;
-    int argc;
-    char **argv;
+    JNI_CreateJavaVM_fn createJvm;
+    int optCount;
+    char **optStrings;
+    char *mainClass;
     WatcherCtx *wctx;
-} JvmRunnerArgs;
+} DirectJvmArgs;
 
-/*
- * Run JLI_Launch on a pure POSIX pthread that has never been attached to Android ART,
- * preventing ART JNI frame / thread-local stack-guard collisions.
- */
-static void *pure_posix_jvm_thread(void *arg) {
-    JvmRunnerArgs *ra = (JvmRunnerArgs *)arg;
-    set_stage("calling_JLI_Launch");
-    LOGI("Invoking JLI_Launch on pure POSIX thread (%d args, argv[0]=%s)...", ra->argc, ra->argv[0]);
+static void describe_java_exception(JNIEnv *jenv, char *outBuf, size_t outCap) {
+    jthrowable ex = (*jenv)->ExceptionOccurred(jenv);
+    if (!ex) {
+        snprintf(outBuf, outCap, "unknown Java exception");
+        return;
+    }
+    (*jenv)->ExceptionDescribe(jenv); /* prints full stack trace to stderr.log */
+    (*jenv)->ExceptionClear(jenv);
+    jclass cls = (*jenv)->GetObjectClass(jenv, ex);
+    jmethodID toStr = cls ? (*jenv)->GetMethodID(jenv, cls, "toString", "()Ljava/lang/String;") : NULL;
+    jstring js = toStr ? (jstring)(*jenv)->CallObjectMethod(jenv, ex, toStr) : NULL;
+    if (js) {
+        const char *utf = (*jenv)->GetStringUTFChars(jenv, js, NULL);
+        snprintf(outBuf, outCap, "%s", utf ? utf : "Java exception");
+        if (utf) (*jenv)->ReleaseStringUTFChars(jenv, js, utf);
+    } else {
+        snprintf(outBuf, outCap, "Java exception (see stderr)");
+    }
+}
 
-    jint rc = ra->pJLI_Launch(
-        ra->argc, ra->argv,
-        0, NULL,
-        0, NULL,
-        "1.8.0-internal",
-        "1.8",
-        "java",
-        "java",
-        JNI_FALSE,
-        JNI_TRUE,
-        JNI_FALSE,
-        0
-    );
+static void *direct_jvm_thread(void *arg) {
+    DirectJvmArgs *da = (DirectJvmArgs *)arg;
+    g_jvm_tid = gettid();
 
-    set_stage("JLI_Launch_returned");
-    ra->wctx->finished = 1;
+    HsJavaVMOption *opts = (HsJavaVMOption *)calloc((size_t)da->optCount, sizeof(HsJavaVMOption));
+    for (int i = 0; i < da->optCount; i++) {
+        opts[i].optionString = da->optStrings[i];
+        opts[i].extraInfo = NULL;
+    }
+
+    HsJavaVMInitArgs vmArgs;
+    memset(&vmArgs, 0, sizeof(vmArgs));
+    vmArgs.version = 0x00010008; /* JNI_VERSION_1_8, accepted by OpenJDK 17 HotSpot */
+    vmArgs.nOptions = da->optCount;
+    vmArgs.options = opts;
+    vmArgs.ignoreUnrecognized = JNI_TRUE;
+
+    set_stage("calling_JNI_CreateJavaVM");
+    JavaVM *hsVm = NULL;
+    JNIEnv *hsEnv = NULL;
+    jint rc = da->createJvm(&hsVm, (void **)&hsEnv, &vmArgs);
+    if (rc != JNI_OK || !hsVm || !hsEnv) {
+        char msg[256];
+        snprintf(msg, sizeof(msg), "JNI_CreateJavaVM failed (rc=%d)", (int)rc);
+        da->wctx->finished = 1;
+        fflush(stdout);
+        fflush(stderr);
+        write_exit_json(g_exit_path, (int)rc, msg);
+        _exit(20);
+    }
+
+    set_stage("find_Messenger_class");
+    jclass mainCls = (*hsEnv)->FindClass(hsEnv, da->mainClass);
+    if (!mainCls || (*hsEnv)->ExceptionCheck(hsEnv)) {
+        char exMsg[420];
+        describe_java_exception(hsEnv, exMsg, sizeof(exMsg));
+        da->wctx->finished = 1;
+        fflush(stdout);
+        fflush(stderr);
+        write_exit_json(g_exit_path, 21, exMsg);
+        _exit(21);
+    }
+
+    set_stage("find_main_method");
+    jmethodID mainMid = (*hsEnv)->GetStaticMethodID(hsEnv, mainCls, "main", "([Ljava/lang/String;)V");
+    if (!mainMid || (*hsEnv)->ExceptionCheck(hsEnv)) {
+        char exMsg[420];
+        describe_java_exception(hsEnv, exMsg, sizeof(exMsg));
+        da->wctx->finished = 1;
+        fflush(stdout);
+        fflush(stderr);
+        write_exit_json(g_exit_path, 22, exMsg);
+        _exit(22);
+    }
+
+    jclass strCls = (*hsEnv)->FindClass(hsEnv, "java/lang/String");
+    jobjectArray emptyArgs = (*hsEnv)->NewObjectArray(hsEnv, 0, strCls, NULL);
+
+    set_stage("running_Messenger_main");
+    (*hsEnv)->CallStaticVoidMethod(hsEnv, mainCls, mainMid, emptyArgs);
+
+    if ((*hsEnv)->ExceptionCheck(hsEnv)) {
+        char exMsg[420];
+        describe_java_exception(hsEnv, exMsg, sizeof(exMsg));
+        da->wctx->finished = 1;
+        fflush(stdout);
+        fflush(stderr);
+        write_exit_json(g_exit_path, 23, exMsg);
+        _exit(23);
+    }
+
+    set_stage("Messenger_main_returned");
+    da->wctx->finished = 1;
     fflush(stdout);
     fflush(stderr);
-    write_exit_json(g_exit_path, (int)rc, rc == 0 ? "" : "JVM returned non-zero exit code");
-    _exit(rc == 0 ? 0 : (rc & 0xFF));
+    write_exit_json(g_exit_path, 0, "");
+    _exit(0);
     return NULL;
 }
 
@@ -414,18 +525,22 @@ Java_com_luoyue_mcdevmanager_ChunkerJvmBridge_nativeDlopen(
     return (*env)->NewStringUTF(env, err ? err : "dlopen failed");
 }
 
+/*
+ * Directly invokes libjvm.so's JNI_CreateJavaVM on a fresh pure-POSIX pthread,
+ * calls com/hivemc/chunker/cli/messenger/Messenger.main(new String[0]), and exits.
+ */
 JNIEXPORT jint JNICALL
 Java_com_luoyue_mcdevmanager_ChunkerJvmBridge_nativeRunMessengerAndExit(
     JNIEnv *env,
     jclass clazz,
-    jstring jJliPath,
-    jobjectArray jArgs,
+    jstring jJvmPath,
+    jobjectArray jVmOptions,
     jstring jJobDir,
     jstring jInitialReqJson,
     jstring jKillJson) {
     (void)clazz;
 
-    const char *jliPath = (*env)->GetStringUTFChars(env, jJliPath, NULL);
+    const char *jvmPath = (*env)->GetStringUTFChars(env, jJvmPath, NULL);
     const char *jobDir = (*env)->GetStringUTFChars(env, jJobDir, NULL);
     const char *initReq = (*env)->GetStringUTFChars(env, jInitialReqJson, NULL);
     const char *killJson = jKillJson ? (*env)->GetStringUTFChars(env, jKillJson, NULL) : "";
@@ -436,49 +551,46 @@ Java_com_luoyue_mcdevmanager_ChunkerJvmBridge_nativeRunMessengerAndExit(
     snprintf(stderrPath, sizeof(stderrPath), "%s/stderr.log", jobDir);
     snprintf(g_exit_path, sizeof(g_exit_path), "%s/exit.json", jobDir);
     snprintf(g_stage_path, sizeof(g_stage_path), "%s/stage.txt", jobDir);
-    set_stage("copy_args");
+    set_stage("copy_vm_options");
 
-    int argc = (*env)->GetArrayLength(env, jArgs);
-    char **argv = (char **)calloc((size_t)argc + 1, sizeof(char *));
-    for (int i = 0; i < argc; i++) {
-        jstring s = (jstring)(*env)->GetObjectArrayElement(env, jArgs, i);
+    int optCount = (*env)->GetArrayLength(env, jVmOptions);
+    char **optStrings = (char **)calloc((size_t)optCount + 1, sizeof(char *));
+    for (int i = 0; i < optCount; i++) {
+        jstring s = (jstring)(*env)->GetObjectArrayElement(env, jVmOptions, i);
         const char *utf = (*env)->GetStringUTFChars(env, s, NULL);
-        argv[i] = strdup(utf ? utf : "");
+        optStrings[i] = strdup(utf ? utf : "");
         (*env)->ReleaseStringUTFChars(env, s, utf);
         (*env)->DeleteLocalRef(env, s);
     }
 
-    char *jliPathCopy = strdup(jliPath);
+    char *jvmPathCopy = strdup(jvmPath);
     char *jobDirCopy = strdup(jobDir);
     char *initReqCopy = strdup(initReq);
     char *killJsonCopy = strdup(killJson ? killJson : "");
 
-    (*env)->ReleaseStringUTFChars(env, jJliPath, jliPath);
+    (*env)->ReleaseStringUTFChars(env, jJvmPath, jvmPath);
     (*env)->ReleaseStringUTFChars(env, jJobDir, jobDir);
     (*env)->ReleaseStringUTFChars(env, jInitialReqJson, initReq);
     if (jKillJson) (*env)->ReleaseStringUTFChars(env, jKillJson, killJson);
 
-    set_stage("dlopen_jli");
+    set_stage("dlopen_jvm_now");
     dlerror();
-    void *libjli = dlopen(jliPathCopy, RTLD_LAZY | RTLD_GLOBAL);
-    if (!libjli) {
-        libjli = dlopen("libjli.so", RTLD_LAZY | RTLD_GLOBAL);
-    }
-    if (!libjli) {
+    void *libjvm = dlopen(jvmPathCopy, RTLD_NOW | RTLD_GLOBAL);
+    if (!libjvm) {
         const char *err = dlerror();
         char msg[512];
-        snprintf(msg, sizeof(msg), "dlopen(libjli.so) failed: %s", err ? err : "unknown");
+        snprintf(msg, sizeof(msg), "dlopen(RTLD_NOW, libjvm.so) failed: %s", err ? err : "unknown");
         write_exit_json(g_exit_path, -2, msg);
         _exit(2);
     }
 
-    set_stage("dlsym_JLI_Launch");
+    set_stage("dlsym_JNI_CreateJavaVM");
     dlerror();
-    JLI_Launch_func pJLI_Launch = (JLI_Launch_func)dlsym(libjli, "JLI_Launch");
-    if (!pJLI_Launch) {
+    JNI_CreateJavaVM_fn createJvm = (JNI_CreateJavaVM_fn)dlsym(libjvm, "JNI_CreateJavaVM");
+    if (!createJvm) {
         const char *err = dlerror();
         char msg[512];
-        snprintf(msg, sizeof(msg), "dlsym(JLI_Launch) failed: %s", err ? err : "unknown");
+        snprintf(msg, sizeof(msg), "dlsym(JNI_CreateJavaVM) failed: %s", err ? err : "unknown");
         write_exit_json(g_exit_path, -3, msg);
         _exit(3);
     }
@@ -540,41 +652,39 @@ Java_com_luoyue_mcdevmanager_ChunkerJvmBridge_nativeRunMessengerAndExit(
     ss.ss_flags = 0;
     sigaltstack(&ss, NULL);
 
-    /* Ignore SIGPIPE & temporarily disarm ART SIGSEGV handler before HotSpot installs its own.
-       Do NOT wipe SIGUSR1 or Bionic/ART real-time signals (32..64). */
     struct sigaction ign_sa;
     memset(&ign_sa, 0, sizeof(ign_sa));
     ign_sa.sa_handler = SIG_IGN;
     sigaction(SIGPIPE, &ign_sa, NULL);
-    sigaction(SIGSEGV, &ign_sa, NULL);
 
-    struct sigaction dfl_sa;
-    memset(&dfl_sa, 0, sizeof(dfl_sa));
-    dfl_sa.sa_handler = SIG_DFL;
-    sigaction(SIGUSR2, &dfl_sa, NULL);
-
-    /* Record fatal crash signals into exit.json (HotSpot overrides SIGBUS/FPE/ILL after init) */
     struct sigaction crash_sa;
     memset(&crash_sa, 0, sizeof(crash_sa));
     crash_sa.sa_sigaction = fatal_signal_handler;
     crash_sa.sa_flags = SA_SIGINFO | SA_ONSTACK;
+
+    memset(&g_prev_segv_sa, 0, sizeof(g_prev_segv_sa));
+    if (sigaction(SIGSEGV, &crash_sa, &g_prev_segv_sa) == 0) {
+        g_has_prev_segv = true;
+    }
+
     const int fatal_sigs[] = {SIGABRT, SIGBUS, SIGFPE, SIGILL, SIGSYS, SIGTRAP, SIGTERM};
     for (size_t i = 0; i < sizeof(fatal_sigs) / sizeof(fatal_sigs[0]); i++) {
         sigaction(fatal_sigs[i], &crash_sa, NULL);
     }
 
-    set_stage("spawn_jvm_pthread");
-    JvmRunnerArgs *ra = (JvmRunnerArgs *)calloc(1, sizeof(JvmRunnerArgs));
-    ra->pJLI_Launch = pJLI_Launch;
-    ra->argc = argc;
-    ra->argv = argv;
-    ra->wctx = wctx;
+    set_stage("spawn_direct_jvm_pthread");
+    DirectJvmArgs *da = (DirectJvmArgs *)calloc(1, sizeof(DirectJvmArgs));
+    da->createJvm = createJvm;
+    da->optCount = optCount;
+    da->optStrings = optStrings;
+    da->mainClass = strdup("com/hivemc/chunker/cli/messenger/Messenger");
+    da->wctx = wctx;
 
     pthread_attr_t attr;
     pthread_attr_init(&attr);
-    pthread_attr_setstacksize(&attr, 4 * 1024 * 1024);
+    pthread_attr_setstacksize(&attr, 6 * 1024 * 1024);
     pthread_t jvmTid;
-    int perr = pthread_create(&jvmTid, &attr, pure_posix_jvm_thread, ra);
+    int perr = pthread_create(&jvmTid, &attr, direct_jvm_thread, da);
     pthread_attr_destroy(&attr);
     if (perr != 0) {
         char msg[256];

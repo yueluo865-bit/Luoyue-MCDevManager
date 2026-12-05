@@ -1,5 +1,7 @@
 package com.luoyue.mcdevmanager;
 
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
@@ -977,9 +979,12 @@ public final class ChunkerEngineServer {
                             workerDisappearedAt = System.currentTimeMillis();
                         } else if (System.currentTimeMillis() - workerDisappearedAt > 700L) {
                             if (exitFile.isFile()) continue;
+                            String exitReason = queryHistoricalExitReason(appContext, workerPid);
                             String diagText = buildCrashDiagnostics("", stageFile, hsErrFile, stdoutFile, stderrFile);
-                            throw new IOException("Chunker 独立进程异常终止（可能是 JVM 崩溃或内存/系统限制）"
-                                    + (diagText.isEmpty() ? "" : ("：" + diagText)));
+                            StringBuilder sb = new StringBuilder("Chunker 独立进程异常终止");
+                            if (!exitReason.isEmpty()) sb.append(" [").append(exitReason).append("]");
+                            if (!diagText.isEmpty()) sb.append("：").append(diagText);
+                            throw new IOException(sb.toString());
                         }
                     } else if (workerPid == null && System.currentTimeMillis() - startMs > 18_000L) {
                         throw new IOException("无法拉起 Chunker 后台进程，请确认系统未禁止应用后台服务");
@@ -1573,6 +1578,43 @@ public final class ChunkerEngineServer {
             while ((n = is.read(buf)) != -1) bos.write(buf, 0, n);
             return new String(bos.toByteArray(), StandardCharsets.UTF_8);
         }
+    }
+
+    private static String queryHistoricalExitReason(Context ctx, int pid) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return "";
+        try {
+            ActivityManager am = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am == null) return "";
+            List<ApplicationExitInfo> list = am.getHistoricalProcessExitReasons(ctx.getPackageName(), pid, 4);
+            if (list == null || list.isEmpty()) {
+                list = am.getHistoricalProcessExitReasons(ctx.getPackageName(), 0, 5);
+            }
+            if (list == null) return "";
+            for (ApplicationExitInfo info : list) {
+                if (info.getPid() == pid || (info.getProcessName() != null && info.getProcessName().endsWith(":chunker"))) {
+                    String r;
+                    switch (info.getReason()) {
+                        case ApplicationExitInfo.REASON_EXIT_SELF: r = "EXIT_SELF"; break;
+                        case ApplicationExitInfo.REASON_SIGNALED: r = "SIGNALED"; break;
+                        case ApplicationExitInfo.REASON_LOW_MEMORY: r = "LOW_MEMORY"; break;
+                        case ApplicationExitInfo.REASON_CRASH: r = "CRASH"; break;
+                        case ApplicationExitInfo.REASON_CRASH_NATIVE: r = "CRASH_NATIVE"; break;
+                        case ApplicationExitInfo.REASON_ANR: r = "ANR"; break;
+                        case ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE: r = "EXCESSIVE_RES"; break;
+                        case ApplicationExitInfo.REASON_USER_REQUESTED: r = "USER_REQ"; break;
+                        case ApplicationExitInfo.REASON_PERMISSION_CHANGE: r = "PERM_CHG"; break;
+                        case ApplicationExitInfo.REASON_OTHER: r = "OTHER"; break;
+                        default: r = "REASON_" + info.getReason(); break;
+                    }
+                    String desc = info.getDescription();
+                    return "android=" + r + " status=" + info.getStatus()
+                            + " pid=" + info.getPid()
+                            + (desc != null && !desc.trim().isEmpty() ? (" desc=" + desc.trim()) : "");
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return "";
     }
 
     private static String buildCrashDiagnostics(

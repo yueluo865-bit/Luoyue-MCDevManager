@@ -134,16 +134,18 @@ public class ChunkerWorkerService extends Service {
                 return;
             }
 
+            File canonicalJreDir = new File(jreDir).getCanonicalFile();
+            String jreHome = canonicalJreDir.getAbsolutePath();
+            String canonicalJarPath = new File(jarPath).getCanonicalPath();
             File tmpDir = new File(jobFolder, "tmp");
             tmpDir.mkdirs();
 
-            File libDir = new File(jreDir, "lib");
+            File libDir = new File(canonicalJreDir, "lib");
             File serverDir = new File(libDir, "server");
             if (!new File(serverDir, "libjvm.so").isFile()) {
                 serverDir = new File(libDir, "client");
             }
             String nativeLibDir = getApplicationInfo().nativeLibraryDir;
-            // Match PojavLauncher JREUtils.relocateLibPath exactly (keep serverDir FIRST so libjli avoids re-execve!)
             String ldPath = serverDir.getAbsolutePath()
                     + ":" + new File(libDir, "jli").getAbsolutePath()
                     + ":" + libDir.getAbsolutePath()
@@ -151,16 +153,16 @@ public class ChunkerWorkerService extends Service {
                     + (nativeLibDir != null && !nativeLibDir.isEmpty() ? (":" + nativeLibDir) : "");
 
             String oldPath = System.getenv("PATH");
-            String newPath = new File(jreDir, "bin").getAbsolutePath()
+            String newPath = new File(canonicalJreDir, "bin").getAbsolutePath()
                     + (oldPath != null && !oldPath.isEmpty() ? (":" + oldPath) : ":/system/bin");
 
-            ChunkerJvmBridge.nativeSetEnv("JAVA_HOME", jreDir);
-            ChunkerJvmBridge.nativeSetEnv("HOME", getFilesDir().getAbsolutePath());
-            ChunkerJvmBridge.nativeSetEnv("TMPDIR", tmpDir.getAbsolutePath());
+            ChunkerJvmBridge.nativeSetEnv("JAVA_HOME", jreHome);
+            ChunkerJvmBridge.nativeSetEnv("HOME", getFilesDir().getCanonicalPath());
+            ChunkerJvmBridge.nativeSetEnv("TMPDIR", tmpDir.getCanonicalPath());
             ChunkerJvmBridge.nativeSetEnv("PATH", newPath);
             ChunkerJvmBridge.nativeSetEnv("LANG", "C.UTF-8");
             ChunkerJvmBridge.nativeSetEnv("LC_ALL", "C.UTF-8");
-            ChunkerJvmBridge.nativeChdir(jobFolder.getAbsolutePath());
+            ChunkerJvmBridge.nativeChdir(jobFolder.getCanonicalPath());
 
             String ldStatus = ChunkerJvmBridge.nativeSetLdLibraryPath(ldPath);
             diag.append("[boot] ldPath=").append(ldStatus).append("\n");
@@ -231,46 +233,44 @@ public class ChunkerWorkerService extends Service {
                 }
             }
 
-            // Persist boot diagnostics before handing over stdout/stderr to JLI_Launch
+            // Persist boot diagnostics before handing over stdout/stderr to JNI_CreateJavaVM
             writeTextQuiet(stderrFile, diag.toString());
 
             int cores = Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors()));
             File hsErrFile = new File(jobFolder, "hs_err.log");
-            List<String> args = new ArrayList<>();
-            args.add("java"); // PojavLauncher convention: argv[0] = "java" (NOT absolute bin/java)
-            args.add("-XX:+IgnoreUnrecognizedVMOptions");
-            args.add("-XX:-UsePerfData"); // Android forbids writing /tmp/hsperfdata_*
-            args.add("-XX:ErrorFile=" + hsErrFile.getAbsolutePath());
-            args.add("-Djava.awt.headless=true");
-            args.add("-Dfile.encoding=UTF-8");
-            args.add("-Djava.home=" + jreDir);
-            args.add("-Djava.io.tmpdir=" + tmpDir.getAbsolutePath());
-            args.add("-Duser.home=" + getFilesDir().getAbsolutePath());
-            args.add("-Dos.name=Linux");
-            args.add("-Dos.version=Android-" + Build.VERSION.RELEASE);
-            args.add("-Djdk.lang.Process.launchMechanism=FORK");
-            args.add("-XX:ReservedCodeCacheSize=64m");
-            args.add("-XX:CompressedClassSpaceSize=64m");
+            List<String> vmOptions = new ArrayList<>();
+            vmOptions.add("-XX:+IgnoreUnrecognizedVMOptions");
+            vmOptions.add("-XX:-UsePerfData"); // Android forbids writing /tmp/hsperfdata_*
+            vmOptions.add("-XX:ErrorFile=" + hsErrFile.getAbsolutePath());
+            vmOptions.add("-Djava.class.path=" + canonicalJarPath);
+            vmOptions.add("-Djava.home=" + jreHome);
+            vmOptions.add("-Djava.library.path=" + serverDir.getAbsolutePath() + ":" + libDir.getAbsolutePath());
+            vmOptions.add("-Djava.awt.headless=true");
+            vmOptions.add("-Dfile.encoding=UTF-8");
+            vmOptions.add("-Djava.io.tmpdir=" + tmpDir.getCanonicalPath());
+            vmOptions.add("-Duser.home=" + getFilesDir().getCanonicalPath());
+            vmOptions.add("-Dos.name=Linux");
+            vmOptions.add("-Dos.version=Android-" + Build.VERSION.RELEASE);
+            vmOptions.add("-Djdk.lang.Process.launchMechanism=FORK");
+            vmOptions.add("-XX:ReservedCodeCacheSize=64m");
+            vmOptions.add("-XX:CompressedClassSpaceSize=64m");
             if (lightweight) {
-                args.add("-Xms64m");
-                args.add("-Xmx512m");
-                args.add("-XX:+UseSerialGC");
-                args.add("-XX:TieredStopAtLevel=1");
+                vmOptions.add("-Xms64m");
+                vmOptions.add("-Xmx512m");
+                vmOptions.add("-XX:+UseSerialGC");
+                vmOptions.add("-XX:TieredStopAtLevel=1");
             } else {
-                args.add("-Xms128m");
-                args.add("-Xmx" + maxHeapMb + "m");
-                args.add("-XX:+UseG1GC");
-                args.add("-XX:MaxGCPauseMillis=200");
+                vmOptions.add("-Xms128m");
+                vmOptions.add("-Xmx" + maxHeapMb + "m");
+                vmOptions.add("-XX:+UseG1GC");
+                vmOptions.add("-XX:MaxGCPauseMillis=200");
             }
-            args.add("-XX:ActiveProcessorCount=" + cores);
-            args.add("-cp");
-            args.add(jarPath);
-            args.add("com.hivemc.chunker.cli.messenger.Messenger");
+            vmOptions.add("-XX:ActiveProcessorCount=" + cores);
 
             ChunkerJvmBridge.nativeRunMessengerAndExit(
-                    jliFile.getAbsolutePath(),
-                    args.toArray(new String[0]),
-                    jobFolder.getAbsolutePath(),
+                    jvmFile.getAbsolutePath(),
+                    vmOptions.toArray(new String[0]),
+                    jobFolder.getCanonicalPath(),
                     initialReq != null ? initialReq : "",
                     killJson != null ? killJson : "");
         } catch (Throwable t) {
