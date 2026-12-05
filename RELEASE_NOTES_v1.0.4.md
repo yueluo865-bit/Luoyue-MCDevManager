@@ -36,6 +36,6 @@
 64059703ccdd20677233d23e85a708095d6f0616845d0e27e62d1e1f70f42303  Luoyue-MCDevManager-macOS-arm64-v1.0.4.dmg
 cda71583f2fe781130cac954a44e0f614a18f77ac7279be192c612a9dcd311ac  Luoyue-MCDevManager-Windows-x64-v1.0.4.zip
 0ca666a8fed5b684f8af67d1660ec11444a1f4bccd0618c2ee212da0cbbfb793  Luoyue-MCDevManager-Windows-arm64-v1.0.4.zip
-ba1652ef61b64ec20cef8d7675b9ca6cad2348573d44edf48eec24f07d6b0c9c  Luoyue-MCDevManager-Android-v2.0.4.apk
-b14fb9fbd98a7d868401216b2cecef0d928512ae58e3b5bc93c93c2174baecf1  Luoyue-MCDevManager-Web-v1.0.0.zip
+e9c80eeae9e94d0e43b023690b53c23a8060672e3ad7cabcd5f6f2278a6a7c57  Luoyue-MCDevManager-Android-v2.0.4.apk
+a4727a05b0434b08c208717d6fc9c013b23c43c3d3af8f686151c61cdccc1b90  Luoyue-MCDevManager-Web-v1.0.0.zip
 ```
