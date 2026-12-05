@@ -82,11 +82,13 @@ export function CommunityPanel({
   active,
   syncData,
   isSyncing,
+  refreshNonce = 0,
   onSync,
 }: {
   active: boolean;
   syncData: SyncPayload | null;
   isSyncing: boolean;
+  refreshNonce?: number;
   onSync: (communityRange?: { startDate?: string; endDate?: string; scope?: "core" | "community" | "all" }) => Promise<void>;
 }) {
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
@@ -96,8 +98,13 @@ export function CommunityPanel({
   const [communityStartDate, setCommunityStartDate] = useState(getShanghaiToday);
   const [communityEndDate, setCommunityEndDate] = useState(getShanghaiToday);
   const [communityView, setCommunityView] = useState<"comment" | "feedback">("comment");
-  const hasLoadedCommunity = Boolean(syncData?.endpoints.comments || syncData?.endpoints.feedback);
+  const hasLoadedCommunity = Boolean(
+    syncData?.endpoints.comments?.ok || syncData?.endpoints.feedback?.ok,
+  );
   const autoLoadedRef = useRef(false);
+  const lastRefreshNonceRef = useRef(refreshNonce);
+  const onSyncRef = useRef(onSync);
+  onSyncRef.current = onSync;
   const detailsRefs = useRef<Record<string, HTMLDetailsElement | null>>({});
 
   useEffect(() => {
@@ -105,10 +112,21 @@ export function CommunityPanel({
   }, []);
 
   useEffect(() => {
-    if (!active || hasLoadedCommunity || isSyncing || autoLoadedRef.current) return;
+    if (!active || hasLoadedCommunity) {
+      autoLoadedRef.current = false;
+      return;
+    }
+    if (isSyncing || autoLoadedRef.current) return;
     autoLoadedRef.current = true;
-    void onSync({ startDate: communityStartDate, endDate: communityEndDate, scope: "community" });
-  }, [active, hasLoadedCommunity, isSyncing]);
+    void onSyncRef.current({ startDate: communityStartDate, endDate: communityEndDate, scope: "community" });
+  }, [active, hasLoadedCommunity, isSyncing, communityStartDate, communityEndDate]);
+
+  useEffect(() => {
+    if (refreshNonce === lastRefreshNonceRef.current) return;
+    lastRefreshNonceRef.current = refreshNonce;
+    if (!active && !hasLoadedCommunity) return;
+    void onSyncRef.current({ startDate: communityStartDate, endDate: communityEndDate, scope: "community" });
+  }, [refreshNonce, active, hasLoadedCommunity, communityStartDate, communityEndDate]);
 
   const commentItems = getListItems(syncData?.endpoints.comments?.data);
   const feedbackItems = getListItems(syncData?.endpoints.feedback?.data);

@@ -242,7 +242,6 @@ export default function Home() {
       setIsCommunitySyncing(true);
     } else {
       setIsSyncing(true);
-      setSyncData(null);
     }
     setError("");
     try {

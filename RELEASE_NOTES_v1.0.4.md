@@ -19,6 +19,7 @@
   - **资源发布**：重构三行式清爽搜索/视图切换/资源类型/发布状态筛选栏，窄屏不再错位换行。
   - **自测打包**：新增无 7-Zip 环境一键自动下载部署便携版 7-Zip（带实时进度条）。
   - **界面外观**：修复深浅模式实时预览偶发弹回系统主题的问题，支持 7 套设计风格 + 5 套苹果主题色。
+  - **评论反馈**：修复点击顶部刷新后评论区清空、需手动再次点击“刷新互动”的问题，现已自动保留并联动刷新评论与反馈。
   - **Android 端**：全面修复手机/平板竖屏排版，新增原生定位权限与本地中文城市实时天气。
 
 ## 安装提示
@@ -32,9 +33,9 @@
 ## SHA-256 校验值
 
 ```text
-2440951250300bc06026b141d6ae96c98bffc699785ccb7d6ec41eda98a432ec  Luoyue-MCDevManager-macOS-arm64-v1.0.4.dmg
-c609654e7fa314f8b24ed6e3ef00cb0ba606f79f4f48d1dc96998d087314984c  Luoyue-MCDevManager-Windows-x64-v1.0.4.zip
-a93f68b7661040bf38a044a198d69840b77d84ebe7c6494dc86c0501cd392b76  Luoyue-MCDevManager-Windows-arm64-v1.0.4.zip
+64059703ccdd20677233d23e85a708095d6f0616845d0e27e62d1e1f70f42303  Luoyue-MCDevManager-macOS-arm64-v1.0.4.dmg
+cda71583f2fe781130cac954a44e0f614a18f77ac7279be192c612a9dcd311ac  Luoyue-MCDevManager-Windows-x64-v1.0.4.zip
+0ca666a8fed5b684f8af67d1660ec11444a1f4bccd0618c2ee212da0cbbfb793  Luoyue-MCDevManager-Windows-arm64-v1.0.4.zip
 ba1652ef61b64ec20cef8d7675b9ca6cad2348573d44edf48eec24f07d6b0c9c  Luoyue-MCDevManager-Android-v2.0.4.apk
 b14fb9fbd98a7d868401216b2cecef0d928512ae58e3b5bc93c93c2174baecf1  Luoyue-MCDevManager-Web-v1.0.0.zip
 ```

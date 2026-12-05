@@ -285,6 +285,20 @@ test("catalog fetch retries on timeout using a fresh socket and never silently f
 });
 
 test("realtime-income includes pri_type=6 lobby works omitted by goods/pe/summary, published drafts, and keeps same-id overlap", async () => {
+  const loadRealtime = (overrides) => {
+    const mod = { exports: {} };
+    vm.runInNewContext(compile(realtimeSource), {
+      ...globals,
+      module: mod,
+      exports: mod.exports,
+      console: { info() {} },
+      require: (p) => {
+        assert.equal(p, "../_lib");
+        return { ...lib, ...overrides };
+      },
+    });
+    return mod.exports;
+  };
   const { GET } = loadRealtime({
     async mcDevGetPaged(_token, path) {
       if (path === "items/categories/pe") {
@@ -373,4 +387,18 @@ test("realtime-income includes pri_type=6 lobby works omitted by goods/pe/summar
   assert.equal(byId.get("draft-live")?.diamonds, 600);
   assert.equal(byId.get("overlap-lobby")?.diamonds, 900);
   assert.equal(body.totalDiamonds, 3800);
+});
+
+test("refresh preserves syncData comments and auto-reloads CommunityPanel without clicking blue reload", async () => {
+  const communitySource = await readFile(new URL("../app/components/community-panel.tsx", import.meta.url), "utf8");
+  const dashboardSource = await readFile(new URL("../app/components/dashboard.tsx", import.meta.url), "utf8");
+  const syncFnStart = pageSource.indexOf("async function syncDashboard(");
+  const syncFnEnd = pageSource.indexOf("async function fetchRealtimeIncome(");
+  assert.ok(syncFnStart > 0 && syncFnEnd > syncFnStart);
+  const syncFnBody = pageSource.slice(syncFnStart, syncFnEnd);
+  assert.equal(syncFnBody.includes("setSyncData(null)"), false, "core refresh must not wipe loaded comments/feedback");
+  assert.match(communitySource, /refreshNonce\s*=\s*0/);
+  assert.match(communitySource, /if \(!active \|\| hasLoadedCommunity\)\s*\{\s*autoLoadedRef\.current = false;/);
+  assert.match(dashboardSource, /setCommunityRefreshNonce\(\(n\) => n \+ 1\)/);
+  assert.match(dashboardSource, /refreshNonce=\{communityRefreshNonce\}/);
 });

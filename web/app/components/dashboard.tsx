@@ -297,6 +297,7 @@ export function Dashboard({
   const [isMailboxOpen, setIsMailboxOpen] = useState(false);
   const [mailboxUnreadCount, setMailboxUnreadCount] = useState(0);
   const [isAccountCenterOpen, setIsAccountCenterOpen] = useState(false);
+  const [communityRefreshNonce, setCommunityRefreshNonce] = useState(0);
   const [releaseHandoff, setReleaseHandoff] = useState<SelfTestUploadHandoff | null>(null);
   const [selectedPeriodKey, setSelectedPeriodKey] = useState("");
   const [periodSourceFilter, setPeriodSourceFilter] = useState<"all" | "resource" | "lobby">("all");
@@ -888,15 +889,22 @@ export function Dashboard({
                 className="icon-button"
                 title="同步数据"
                 aria-label="同步数据"
-                disabled={isSyncing}
+                disabled={isSyncing || (activeSection === "community" && isCommunitySyncing)}
                 onClick={async () => {
+                  if (activeSection === "community" || syncData?.endpoints.comments || syncData?.endpoints.feedback) {
+                    setCommunityRefreshNonce((n) => n + 1);
+                  }
                   await Promise.all([
                     onSync({ scope: "core" }),
                     onSyncTodayRealtime(),
                   ]);
                 }}
               >
-                <RefreshCw size={18} className={isSyncing ? "is-spinning" : ""} aria-hidden="true" />
+                <RefreshCw
+                  size={18}
+                  className={isSyncing || (activeSection === "community" && isCommunitySyncing) ? "is-spinning" : ""}
+                  aria-hidden="true"
+                />
               </button>
               <button className="icon-button" title="退出登录" aria-label="退出登录" onClick={onLogout}>
                 <LogOut size={18} aria-hidden="true" />
@@ -2024,6 +2032,7 @@ export function Dashboard({
               active={activeSection === "community"}
               syncData={syncData}
               isSyncing={isCommunitySyncing}
+              refreshNonce={communityRefreshNonce}
               onSync={onSync}
             />
           ) : null}
