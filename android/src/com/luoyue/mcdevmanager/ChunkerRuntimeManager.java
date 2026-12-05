@@ -106,10 +106,10 @@ public final class ChunkerRuntimeManager {
                 ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
                 am.getMemoryInfo(mi);
                 long totalMb = mi.totalMem / (1024L * 1024L);
-                // Reserve comfortable headroom for Android OS + WebView process
-                long target = totalMb / 4L;
+                // Reserve comfortable headroom for Android OS + ART + WebView inside 39-bit VA space
+                long target = totalMb / 6L;
                 if (target < 512L) target = 512L;
-                if (target > 2048L) target = 2048L;
+                if (target > 1280L) target = 1280L;
                 return (int) target;
             }
         } catch (Exception ignored) {

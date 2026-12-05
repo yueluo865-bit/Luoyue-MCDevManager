@@ -521,6 +521,7 @@ public final class ChunkerEngineServer {
                     "正在解析存档版本与世界设置…",
                     Arrays.asList(detectReq, settingsReq),
                     150_000L,
+                    true,
                     null,
                     null);
 
@@ -609,7 +610,7 @@ public final class ChunkerEngineServer {
             JSONObject pruningList = buildPruningListPayload(rawPruning);
             if (pruningList != null) req.put("pruningList", pruningList);
 
-            runWorkerRequests(workerDir, "正在渲染 2D 区块预览…", Collections.singletonList(req), 5 * 60_000L, null, null);
+            runWorkerRequests(workerDir, "正在渲染 2D 区块预览…", Collections.singletonList(req), 5 * 60_000L, false, null, null);
         } finally {
             ChunkerRuntimeManager.deleteRecursive(workerDir);
         }
@@ -763,6 +764,7 @@ public final class ChunkerEngineServer {
                         "正在转换：" + safeBase + " → " + outputLabel,
                         Collections.singletonList(req),
                         30L * 60L * 1000L,
+                        false,
                         (pct, stateRaw) -> {
                             if (!"running".equals(job.status)) return;
                             if (pct != null) {
@@ -821,6 +823,7 @@ public final class ChunkerEngineServer {
             String notifLabel,
             List<JSONObject> requests,
             long timeoutMs,
+            boolean lightweight,
             ProgressCallback progressCb,
             JobRecord jobRef) throws Exception {
         synchronized (workerLock) {
@@ -832,11 +835,15 @@ public final class ChunkerEngineServer {
             File stdoutFile = new File(workerDir, "stdout.jsonl");
             File stderrFile = new File(workerDir, "stderr.log");
             File exitFile = new File(workerDir, "exit.json");
+            File stageFile = new File(workerDir, "stage.txt");
+            File hsErrFile = new File(workerDir, "hs_err.log");
             File pidFile = new File(workerDir, "worker.pid");
             File doneFlag = new File(workerDir, "done.flag");
             stdoutFile.delete();
             stderrFile.delete();
             exitFile.delete();
+            stageFile.delete();
+            hsErrFile.delete();
             pidFile.delete();
             doneFlag.delete();
 
@@ -853,12 +860,8 @@ public final class ChunkerEngineServer {
             svc.putExtra(ChunkerWorkerService.EXTRA_INITIAL_REQ, firstReq.toString());
             svc.putExtra(ChunkerWorkerService.EXTRA_KILL_JSON, killObj.toString());
             svc.putExtra(ChunkerWorkerService.EXTRA_MAX_HEAP_MB, runtime.computeSafeMaxHeapMb());
+            svc.putExtra(ChunkerWorkerService.EXTRA_LIGHTWEIGHT, lightweight);
             svc.putExtra(ChunkerWorkerService.EXTRA_LABEL, notifLabel);
-
-            try {
-                appContext.stopService(new Intent(appContext, ChunkerWorkerService.class));
-            } catch (Throwable ignored) {
-            }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 appContext.startForegroundService(svc);
@@ -952,18 +955,20 @@ public final class ChunkerEngineServer {
                     if (exitFile.isFile()) {
                         String exitRaw = readFileText(exitFile).trim();
                         String err = "";
+                        String stage = "";
                         int code = -1;
                         try {
                             JSONObject ex = new JSONObject(exitRaw);
                             code = ex.optInt("exitCode", -1);
                             err = ex.optString("error", "").trim();
+                            stage = ex.optString("stage", "").trim();
                         } catch (Exception ignored) {
                         }
-                        String tail = readStderrTail(stderrFile);
+                        String diagText = buildCrashDiagnostics(stage, stageFile, hsErrFile, stdoutFile, stderrFile);
                         StringBuilder sb = new StringBuilder();
                         sb.append("Chunker 引擎进程退出（code ").append(code).append("）");
                         if (!err.isEmpty()) sb.append("：").append(err);
-                        if (!tail.isEmpty()) sb.append(" | ").append(tail);
+                        if (!diagText.isEmpty()) sb.append(" | ").append(diagText);
                         throw new IOException(sb.toString());
                     }
 
@@ -971,9 +976,10 @@ public final class ChunkerEngineServer {
                         if (workerDisappearedAt == 0L) {
                             workerDisappearedAt = System.currentTimeMillis();
                         } else if (System.currentTimeMillis() - workerDisappearedAt > 700L) {
-                            String tail = readStderrTail(stderrFile);
-                            throw new IOException("Chunker 独立进程被系统终止（可能是设备内存不足或 ROM 限制）"
-                                    + (tail.isEmpty() ? "" : ("：" + tail)));
+                            if (exitFile.isFile()) continue;
+                            String diagText = buildCrashDiagnostics("", stageFile, hsErrFile, stdoutFile, stderrFile);
+                            throw new IOException("Chunker 独立进程异常终止（可能是 JVM 崩溃或内存/系统限制）"
+                                    + (diagText.isEmpty() ? "" : ("：" + diagText)));
                         }
                     } else if (workerPid == null && System.currentTimeMillis() - startMs > 18_000L) {
                         throw new IOException("无法拉起 Chunker 后台进程，请确认系统未禁止应用后台服务");
@@ -1569,6 +1575,52 @@ public final class ChunkerEngineServer {
         }
     }
 
+    private static String buildCrashDiagnostics(
+            String exitStage, File stageFile, File hsErrFile, File stdoutFile, File stderrFile) {
+        List<String> parts = new ArrayList<>();
+        try {
+            String st = exitStage != null ? exitStage.trim() : "";
+            if (st.isEmpty() && stageFile.isFile()) st = readFileText(stageFile).trim();
+            if (!st.isEmpty()) parts.add("stage=" + st);
+        } catch (Exception ignored) {
+        }
+        try {
+            if (hsErrFile.isFile() && hsErrFile.length() > 0) {
+                String hs = readFileText(hsErrFile);
+                List<String> hsLines = new ArrayList<>();
+                for (String rawLine : hs.split("\n")) {
+                    String l = rawLine.trim();
+                    if (l.startsWith("#") && l.length() > 2 && !l.startsWith("# If you would")
+                            && !l.startsWith("#   http") && !l.startsWith("# The crash happened")) {
+                        hsLines.add(l.substring(1).trim());
+                        if (hsLines.size() >= 5) break;
+                    }
+                }
+                if (!hsLines.isEmpty()) parts.add("hs_err=[" + String.join(" ; ", hsLines) + "]");
+            }
+        } catch (Exception ignored) {
+        }
+        try {
+            if (stdoutFile.isFile() && stdoutFile.length() > 0) {
+                String outTxt = readFileText(stdoutFile);
+                List<String> nonJson = new ArrayList<>();
+                for (String rawLine : outTxt.split("\n")) {
+                    String l = rawLine.trim();
+                    if (!l.isEmpty() && !l.startsWith("{")) nonJson.add(l);
+                }
+                if (!nonJson.isEmpty()) {
+                    int from = Math.max(0, nonJson.size() - 5);
+                    parts.add("stdout=[" + String.join(" ; ", nonJson.subList(from, nonJson.size())) + "]");
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        String errTail = readStderrTail(stderrFile);
+        if (!errTail.isEmpty()) parts.add("stderr=[" + errTail + "]");
+        String joined = String.join(" | ", parts);
+        return joined.length() > 800 ? joined.substring(0, 800) : joined;
+    }
+
     private static String readStderrTail(File stderrFile) {
         if (!stderrFile.isFile() || stderrFile.length() == 0) return "";
         try {
@@ -1576,11 +1628,11 @@ public final class ChunkerEngineServer {
             if (text.isEmpty()) return "";
             String[] lines = text.split("\n");
             List<String> tail = new ArrayList<>();
-            for (int i = Math.max(0, lines.length - 4); i < lines.length; i++) {
+            for (int i = Math.max(0, lines.length - 6); i < lines.length; i++) {
                 String l = lines[i].trim();
                 if (!l.isEmpty()) tail.add(l);
             }
-            String joined = String.join(" | ", tail);
+            String joined = String.join(" ; ", tail);
             return joined.length() > 420 ? joined.substring(joined.length() - 420) : joined;
         } catch (Exception e) {
             return "";

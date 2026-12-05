@@ -1357,7 +1357,7 @@ export function ChunkerPanel({ active }: { active: boolean }) {
                   ? "选择世界压缩包"
                   : "拖放或上传世界压缩包"}
             </h3>
-            <p>支持 Java `.zip` / `.tar` 与基岩版 `.mcworld` / `.mctemplate` 存档包，自动识别版本与全部维度</p>
+            <p>支持 Java .zip / .tar 与基岩版 .mcworld / .mctemplate 存档包，自动识别版本与全部维度</p>
             {isAndroid ? (
               <button
                 type="button"

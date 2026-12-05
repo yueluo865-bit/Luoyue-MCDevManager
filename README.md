@@ -32,7 +32,7 @@
 | **macOS 桌面 App** | `Luoyue-MCDevManager-macOS-arm64-v1.0.4.dmg` | ~163 MB | Apple Silicon（M 系列芯片）Mac；内置原生登录窗口与 7-Zip/FFmpeg 引擎，开箱即用 |
 | **Windows x64 App** | `Luoyue-MCDevManager-Windows-x64-v1.0.4.zip` | ~178 MB | 标准 Intel / AMD 64 位 Windows 10/11；免安装，解压后双击 `Luoyue MCDevManager.exe` 即用 |
 | **Windows ARM64 App** | `Luoyue-MCDevManager-Windows-arm64-v1.0.4.zip` | ~178 MB | **Apple Silicon Mac 上的 Parallels / VMware Windows 11 ARM 虚拟机**及骁龙 ARM 笔记本（原生零转译） |
-| **Android 手机/平板 APK** | `Luoyue-MCDevManager-Android-v2.0.5.apk` | ~3.1 MB | Android ARM64 手机与平板；支持按需下载 Chunker 存档转换、竖屏全屏邮件阅读、原生官方扫码/短信登录、本地定位天气 |
+| **Android 手机/平板 APK** | `Luoyue-MCDevManager-Android-v2.0.6.apk` | ~3.2 MB | Android ARM64 手机与平板；支持按需下载 Chunker 存档转换、竖屏全屏邮件阅读、原生官方扫码/短信登录、本地定位天气 |
 | **Web 本地开源版** | `Luoyue-MCDevManager-Web-v1.0.0.zip` | ~165 MB | macOS / Windows / Linux 通用；内置便携 Node.js，双击脚本即可在 `http://localhost:3000` 运行 |
 
 ### 安装注意事项
@@ -42,7 +42,7 @@
   xattr -cr "/Applications/Luoyue MCDevManager.app"
   ```
 - **Windows**：请先将 `.zip` **解压到本地磁盘目录**（如 `D:\Luoyue-MCDevManager`）后再运行 `Luoyue MCDevManager.exe`。若在 Mac 虚拟机中运行 Windows 11，请优先选择 **`Windows-arm64`** 原生包。
-- **Android**：允许“安装未知来源应用”后即可安装；首次进入授予“仅在使用期间允许位置信息”即可在顶栏/抽屉显示当地实时天气。如需在手机上使用 **Chunker 存档转换**（需 64 位 ARM64 设备），可在「存档转换」页自选一键下载运行组件（约 66 MB）或手动导入本地 `.tar.xz` / `.jar`，不下载时安装包仅 3.1 MB。
+- **Android**：允许“安装未知来源应用”后即可安装；首次进入授予“仅在使用期间允许位置信息”即可在顶栏/抽屉显示当地实时天气。如需在手机上使用 **Chunker 存档转换**（需 64 位 ARM64 设备），可在「存档转换」页自选一键下载运行组件（约 66 MB）或手动导入本地 `.tar.xz` / `.jar`，不下载时安装包仅 3.2 MB。
 
 ---
 
@@ -210,7 +210,7 @@
 </table>
 </div>
 
-- 原生官方窗口扫码/短信登录、**按需下载 Chunker 存档转换（独立 `:chunker` 进程，支持一键下载或本地导入，基础 APK 仅 3.1 MB）**、手机竖屏全屏主从式官方邮件阅读（支持宽表格横向滚动与手势返回）、本地定位中文城市天气与系统下载目录直存。
+- 原生官方窗口扫码/短信登录、**按需下载 Chunker 存档转换（独立 `:chunker` 进程，支持一键下载或本地导入，基础 APK 仅 3.2 MB）**、手机竖屏全屏主从式官方邮件阅读（支持宽表格横向滚动与手势返回）、本地定位中文城市天气与系统下载目录直存。
 
 ---
 

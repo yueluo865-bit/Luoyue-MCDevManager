@@ -41,6 +41,12 @@ typedef jint (*JLI_Launch_func)(
     jint ergo
 );
 
+static char g_exit_path[640] = {0};
+static char g_stage_path[640] = {0};
+static volatile const char *g_stage = "init";
+static volatile sig_atomic_t g_exit_written = 0;
+static uint8_t g_alt_stack_mem[64 * 1024];
+
 static void write_all_fd(int fd, const char *buf, size_t len) {
     size_t off = 0;
     while (off < len) {
@@ -51,6 +57,24 @@ static void write_all_fd(int fd, const char *buf, size_t len) {
         }
         if (n == 0) break;
         off += (size_t)n;
+    }
+}
+
+static size_t cstr_len_safe(const char *s) {
+    size_t n = 0;
+    if (!s) return 0;
+    while (s[n] && n < 512) n++;
+    return n;
+}
+
+static void set_stage(const char *stage) {
+    g_stage = stage;
+    if (!g_stage_path[0]) return;
+    int fd = open(g_stage_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd >= 0) {
+        write_all_fd(fd, stage, cstr_len_safe(stage));
+        write_all_fd(fd, "\n", 1);
+        close(fd);
     }
 }
 
@@ -88,6 +112,7 @@ static char *read_file_text(const char *path, size_t *out_len) {
 
 static void write_exit_json(const char *exit_path, int exit_code, const char *err_msg) {
     if (!exit_path || !exit_path[0]) return;
+    g_exit_written = 1;
     int fd = open(exit_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) return;
     char tmp[1024];
@@ -107,16 +132,114 @@ static void write_exit_json(const char *exit_path, int exit_code, const char *er
         }
     }
     safe_err[j] = '\0';
-    int n = snprintf(tmp, sizeof(tmp), "{\"exitCode\":%d,\"error\":\"%s\"}\n", exit_code, safe_err);
+    const char *st = (const char *)g_stage;
+    int n = snprintf(tmp, sizeof(tmp), "{\"exitCode\":%d,\"stage\":\"%s\",\"error\":\"%s\"}\n",
+                     exit_code, st ? st : "unknown", safe_err);
     if (n > 0) write_all_fd(fd, tmp, (size_t)n);
     close(fd);
+}
+
+/* Async-signal-safe integer/hex append helpers */
+static size_t append_str(char *dst, size_t cap, size_t pos, const char *s) {
+    if (!s) return pos;
+    while (*s && pos + 1 < cap) dst[pos++] = *s++;
+    dst[pos] = '\0';
+    return pos;
+}
+
+static size_t append_int(char *dst, size_t cap, size_t pos, long v) {
+    char tmp[32];
+    int n = 0;
+    unsigned long uv;
+    if (v < 0) {
+        if (pos + 1 < cap) dst[pos++] = '-';
+        uv = (unsigned long)(-v);
+    } else {
+        uv = (unsigned long)v;
+    }
+    if (uv == 0) tmp[n++] = '0';
+    while (uv > 0 && n < 30) {
+        tmp[n++] = (char)('0' + (uv % 10));
+        uv /= 10;
+    }
+    while (n > 0 && pos + 1 < cap) dst[pos++] = tmp[--n];
+    dst[pos] = '\0';
+    return pos;
+}
+
+static size_t append_hex(char *dst, size_t cap, size_t pos, uintptr_t v) {
+    static const char HEX[] = "0123456789abcdef";
+    pos = append_str(dst, cap, pos, "0x");
+    char tmp[24];
+    int n = 0;
+    if (v == 0) tmp[n++] = '0';
+    while (v > 0 && n < 20) {
+        tmp[n++] = HEX[v & 0xF];
+        v >>= 4;
+    }
+    while (n > 0 && pos + 1 < cap) dst[pos++] = tmp[--n];
+    dst[pos] = '\0';
+    return pos;
+}
+
+static const char *sig_name(int sig) {
+    switch (sig) {
+        case SIGABRT: return "SIGABRT";
+        case SIGBUS:  return "SIGBUS";
+        case SIGFPE:  return "SIGFPE";
+        case SIGILL:  return "SIGILL";
+        case SIGSEGV: return "SIGSEGV";
+        case SIGSYS:  return "SIGSYS";
+        case SIGTERM: return "SIGTERM";
+        case SIGTRAP: return "SIGTRAP";
+        default:      return "SIG";
+    }
+}
+
+static void fatal_signal_handler(int sig, siginfo_t *info, void *ucontext) {
+    (void)ucontext;
+    if (!g_exit_written && g_exit_path[0]) {
+        g_exit_written = 1;
+        int fd = open(g_exit_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (fd >= 0) {
+            char buf[384];
+            size_t pos = 0;
+            pos = append_str(buf, sizeof(buf), pos, "{\"exitCode\":-");
+            pos = append_int(buf, sizeof(buf), pos, sig);
+            pos = append_str(buf, sizeof(buf), pos, ",\"stage\":\"");
+            pos = append_str(buf, sizeof(buf), pos, (const char *)g_stage);
+            pos = append_str(buf, sizeof(buf), pos, "\",\"error\":\"fatal ");
+            pos = append_str(buf, sizeof(buf), pos, sig_name(sig));
+            pos = append_str(buf, sizeof(buf), pos, "(");
+            pos = append_int(buf, sizeof(buf), pos, sig);
+            pos = append_str(buf, sizeof(buf), pos, ")");
+            if (info) {
+                pos = append_str(buf, sizeof(buf), pos, " code=");
+                pos = append_int(buf, sizeof(buf), pos, info->si_code);
+                pos = append_str(buf, sizeof(buf), pos, " addr=");
+                pos = append_hex(buf, sizeof(buf), pos, (uintptr_t)info->si_addr);
+            }
+            pos = append_str(buf, sizeof(buf), pos, "\"}\n");
+            write_all_fd(fd, buf, pos);
+            close(fd);
+        }
+    }
+    _exit(128 + (sig & 0x7F));
+}
+
+static void on_jvm_atexit(void) {
+    fflush(stdout);
+    fflush(stderr);
+    if (!g_exit_written && g_exit_path[0]) {
+        write_exit_json(g_exit_path, 1, "JVM called exit() directly during launch/execution");
+    }
 }
 
 typedef struct {
     int stdin_write_fd;
     char job_dir[512];
     char kill_json[1024];
-    char exit_path[512];
+    char exit_path[640];
     volatile int finished;
 } WatcherCtx;
 
@@ -127,7 +250,6 @@ static void *stdin_watcher_thread(void *arg) {
     char path_buf[640];
 
     while (!ctx->finished) {
-        /* Deliver any queued follow-up Messenger JSON requests (req_2.json, req_3.json, ...) */
         snprintf(path_buf, sizeof(path_buf), "%s/req_%d.json", ctx->job_dir, next_seq);
         if (access(path_buf, F_OK) == 0) {
             size_t len = 0;
@@ -145,7 +267,6 @@ static void *stdin_watcher_thread(void *arg) {
             if (data) free(data);
         }
 
-        /* Graceful cancel request */
         if (!sent_kill) {
             snprintf(path_buf, sizeof(path_buf), "%s/cancel.flag", ctx->job_dir);
             if (access(path_buf, F_OK) == 0) {
@@ -157,14 +278,12 @@ static void *stdin_watcher_thread(void *arg) {
             }
         }
 
-        /* Done signal written by main process after reading response/error from stdout.jsonl */
         snprintf(path_buf, sizeof(path_buf), "%s/done.flag", ctx->job_dir);
         if (access(path_buf, F_OK) == 0) {
             if (ctx->stdin_write_fd >= 0) {
                 close(ctx->stdin_write_fd);
                 ctx->stdin_write_fd = -1;
             }
-            /* Give Messenger a brief moment to unwind cleanly, then hard-exit :chunker to reclaim RAM */
             for (int i = 0; i < 10 && !ctx->finished; i++) {
                 usleep(100000);
             }
@@ -182,6 +301,45 @@ static void *stdin_watcher_thread(void *arg) {
         close(ctx->stdin_write_fd);
         ctx->stdin_write_fd = -1;
     }
+    return NULL;
+}
+
+typedef struct {
+    JLI_Launch_func pJLI_Launch;
+    int argc;
+    char **argv;
+    WatcherCtx *wctx;
+} JvmRunnerArgs;
+
+/*
+ * Run JLI_Launch on a pure POSIX pthread that has never been attached to Android ART,
+ * preventing ART JNI frame / thread-local stack-guard collisions.
+ */
+static void *pure_posix_jvm_thread(void *arg) {
+    JvmRunnerArgs *ra = (JvmRunnerArgs *)arg;
+    set_stage("calling_JLI_Launch");
+    LOGI("Invoking JLI_Launch on pure POSIX thread (%d args, argv[0]=%s)...", ra->argc, ra->argv[0]);
+
+    jint rc = ra->pJLI_Launch(
+        ra->argc, ra->argv,
+        0, NULL,
+        0, NULL,
+        "1.8.0-internal",
+        "1.8",
+        "java",
+        "java",
+        JNI_FALSE,
+        JNI_TRUE,
+        JNI_FALSE,
+        0
+    );
+
+    set_stage("JLI_Launch_returned");
+    ra->wctx->finished = 1;
+    fflush(stdout);
+    fflush(stderr);
+    write_exit_json(g_exit_path, (int)rc, rc == 0 ? "" : "JVM returned non-zero exit code");
+    _exit(rc == 0 ? 0 : (rc & 0xFF));
     return NULL;
 }
 
@@ -248,7 +406,7 @@ Java_com_luoyue_mcdevmanager_ChunkerJvmBridge_nativeDlopen(
     (void)clazz;
     if (!jPath) return (*env)->NewStringUTF(env, "null path");
     const char *path = (*env)->GetStringUTFChars(env, jPath, NULL);
-    dlerror(); /* clear */
+    dlerror();
     void *handle = dlopen(path, RTLD_LAZY | RTLD_GLOBAL);
     const char *err = handle ? NULL : dlerror();
     (*env)->ReleaseStringUTFChars(env, jPath, path);
@@ -256,12 +414,6 @@ Java_com_luoyue_mcdevmanager_ChunkerJvmBridge_nativeDlopen(
     return (*env)->NewStringUTF(env, err ? err : "dlopen failed");
 }
 
-/*
- * Redirects stdio, writes initial Messenger JSON request into stdin pipe,
- * starts a pure-POSIX watcher thread for follow-up requests / cancel / done,
- * resets conflicting ART signal handlers, executes JLI_Launch(), writes
- * exit.json, and terminates the isolated :chunker process via _exit().
- */
 JNIEXPORT jint JNICALL
 Java_com_luoyue_mcdevmanager_ChunkerJvmBridge_nativeRunMessengerAndExit(
     JNIEnv *env,
@@ -280,10 +432,11 @@ Java_com_luoyue_mcdevmanager_ChunkerJvmBridge_nativeRunMessengerAndExit(
 
     char stdoutPath[640];
     char stderrPath[640];
-    char exitPath[640];
     snprintf(stdoutPath, sizeof(stdoutPath), "%s/stdout.jsonl", jobDir);
     snprintf(stderrPath, sizeof(stderrPath), "%s/stderr.log", jobDir);
-    snprintf(exitPath, sizeof(exitPath), "%s/exit.json", jobDir);
+    snprintf(g_exit_path, sizeof(g_exit_path), "%s/exit.json", jobDir);
+    snprintf(g_stage_path, sizeof(g_stage_path), "%s/stage.txt", jobDir);
+    set_stage("copy_args");
 
     int argc = (*env)->GetArrayLength(env, jArgs);
     char **argv = (char **)calloc((size_t)argc + 1, sizeof(char *));
@@ -305,6 +458,7 @@ Java_com_luoyue_mcdevmanager_ChunkerJvmBridge_nativeRunMessengerAndExit(
     (*env)->ReleaseStringUTFChars(env, jInitialReqJson, initReq);
     if (jKillJson) (*env)->ReleaseStringUTFChars(env, jKillJson, killJson);
 
+    set_stage("dlopen_jli");
     dlerror();
     void *libjli = dlopen(jliPathCopy, RTLD_LAZY | RTLD_GLOBAL);
     if (!libjli) {
@@ -314,27 +468,27 @@ Java_com_luoyue_mcdevmanager_ChunkerJvmBridge_nativeRunMessengerAndExit(
         const char *err = dlerror();
         char msg[512];
         snprintf(msg, sizeof(msg), "dlopen(libjli.so) failed: %s", err ? err : "unknown");
-        LOGE("%s", msg);
-        write_exit_json(exitPath, -2, msg);
+        write_exit_json(g_exit_path, -2, msg);
         _exit(2);
     }
 
+    set_stage("dlsym_JLI_Launch");
     dlerror();
     JLI_Launch_func pJLI_Launch = (JLI_Launch_func)dlsym(libjli, "JLI_Launch");
     if (!pJLI_Launch) {
         const char *err = dlerror();
         char msg[512];
         snprintf(msg, sizeof(msg), "dlsym(JLI_Launch) failed: %s", err ? err : "unknown");
-        LOGE("%s", msg);
-        write_exit_json(exitPath, -3, msg);
+        write_exit_json(g_exit_path, -3, msg);
         _exit(3);
     }
 
+    set_stage("setup_stdio");
     int stdinPipe[2] = {-1, -1};
     if (pipe(stdinPipe) != 0) {
         char msg[256];
         snprintf(msg, sizeof(msg), "pipe() failed: %s", strerror(errno));
-        write_exit_json(exitPath, -4, msg);
+        write_exit_json(g_exit_path, -4, msg);
         _exit(4);
     }
 
@@ -343,7 +497,7 @@ Java_com_luoyue_mcdevmanager_ChunkerJvmBridge_nativeRunMessengerAndExit(
     if (outFd < 0 || errFd < 0) {
         char msg[256];
         snprintf(msg, sizeof(msg), "open stdio failed: %s", strerror(errno));
-        write_exit_json(exitPath, -5, msg);
+        write_exit_json(g_exit_path, -5, msg);
         _exit(5);
     }
 
@@ -357,7 +511,6 @@ Java_com_luoyue_mcdevmanager_ChunkerJvmBridge_nativeRunMessengerAndExit(
     setvbuf(stdout, NULL, _IONBF, 0);
     setvbuf(stderr, NULL, _IONBF, 0);
 
-    /* Write initial request immediately so Messenger receives it on startup */
     size_t initLen = strlen(initReqCopy);
     if (initLen > 0) {
         write_all_fd(stdinPipe[1], initReqCopy, initLen);
@@ -370,45 +523,66 @@ Java_com_luoyue_mcdevmanager_ChunkerJvmBridge_nativeRunMessengerAndExit(
     wctx->stdin_write_fd = stdinPipe[1];
     snprintf(wctx->job_dir, sizeof(wctx->job_dir), "%s", jobDirCopy);
     snprintf(wctx->kill_json, sizeof(wctx->kill_json), "%s", killJsonCopy);
-    snprintf(wctx->exit_path, sizeof(wctx->exit_path), "%s", exitPath);
+    snprintf(wctx->exit_path, sizeof(wctx->exit_path), "%s", g_exit_path);
     wctx->finished = 0;
 
+    set_stage("start_watcher");
     pthread_t watcherTid;
     pthread_create(&watcherTid, NULL, stdin_watcher_thread, wctx);
     pthread_detach(watcherTid);
 
-    /* Clear ART signal handlers before HotSpot installs its own (PojavLauncher pattern) */
-    struct sigaction clean_sa;
-    memset(&clean_sa, 0, sizeof(clean_sa));
-    for (int sigid = SIGHUP; sigid < NSIG; sigid++) {
-        if (sigid == SIGKILL || sigid == SIGSTOP) continue;
-        if (sigid == SIGSEGV || sigid == SIGPIPE) {
-            clean_sa.sa_handler = SIG_IGN;
-        } else {
-            clean_sa.sa_handler = SIG_DFL;
-        }
-        sigaction(sigid, &clean_sa, NULL);
+    set_stage("install_signals");
+    atexit(on_jvm_atexit);
+
+    stack_t ss;
+    ss.ss_sp = g_alt_stack_mem;
+    ss.ss_size = sizeof(g_alt_stack_mem);
+    ss.ss_flags = 0;
+    sigaltstack(&ss, NULL);
+
+    /* Ignore SIGPIPE & temporarily disarm ART SIGSEGV handler before HotSpot installs its own.
+       Do NOT wipe SIGUSR1 or Bionic/ART real-time signals (32..64). */
+    struct sigaction ign_sa;
+    memset(&ign_sa, 0, sizeof(ign_sa));
+    ign_sa.sa_handler = SIG_IGN;
+    sigaction(SIGPIPE, &ign_sa, NULL);
+    sigaction(SIGSEGV, &ign_sa, NULL);
+
+    struct sigaction dfl_sa;
+    memset(&dfl_sa, 0, sizeof(dfl_sa));
+    dfl_sa.sa_handler = SIG_DFL;
+    sigaction(SIGUSR2, &dfl_sa, NULL);
+
+    /* Record fatal crash signals into exit.json (HotSpot overrides SIGBUS/FPE/ILL after init) */
+    struct sigaction crash_sa;
+    memset(&crash_sa, 0, sizeof(crash_sa));
+    crash_sa.sa_sigaction = fatal_signal_handler;
+    crash_sa.sa_flags = SA_SIGINFO | SA_ONSTACK;
+    const int fatal_sigs[] = {SIGABRT, SIGBUS, SIGFPE, SIGILL, SIGSYS, SIGTRAP, SIGTERM};
+    for (size_t i = 0; i < sizeof(fatal_sigs) / sizeof(fatal_sigs[0]); i++) {
+        sigaction(fatal_sigs[i], &crash_sa, NULL);
     }
 
-    LOGI("Invoking JLI_Launch with %d args...", argc);
-    jint rc = pJLI_Launch(
-        argc, argv,
-        0, NULL,
-        0, NULL,
-        "17.0.0-internal",
-        "17",
-        argv[0],
-        argv[0],
-        JNI_FALSE,
-        JNI_TRUE,
-        JNI_FALSE,
-        0
-    );
+    set_stage("spawn_jvm_pthread");
+    JvmRunnerArgs *ra = (JvmRunnerArgs *)calloc(1, sizeof(JvmRunnerArgs));
+    ra->pJLI_Launch = pJLI_Launch;
+    ra->argc = argc;
+    ra->argv = argv;
+    ra->wctx = wctx;
 
-    wctx->finished = 1;
-    fflush(stdout);
-    fflush(stderr);
-    write_exit_json(exitPath, (int)rc, rc == 0 ? "" : "JVM exited with non-zero code");
-    _exit(rc == 0 ? 0 : (rc & 0xFF));
-    return rc;
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setstacksize(&attr, 4 * 1024 * 1024);
+    pthread_t jvmTid;
+    int perr = pthread_create(&jvmTid, &attr, pure_posix_jvm_thread, ra);
+    pthread_attr_destroy(&attr);
+    if (perr != 0) {
+        char msg[256];
+        snprintf(msg, sizeof(msg), "pthread_create(jvm) failed: %s", strerror(perr));
+        write_exit_json(g_exit_path, -6, msg);
+        _exit(6);
+    }
+
+    pthread_join(jvmTid, NULL);
+    return 0;
 }

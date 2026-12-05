@@ -37,6 +37,7 @@ public class ChunkerWorkerService extends Service {
     public static final String EXTRA_INITIAL_REQ = "initialReqJson";
     public static final String EXTRA_KILL_JSON = "killJson";
     public static final String EXTRA_MAX_HEAP_MB = "maxHeapMb";
+    public static final String EXTRA_LIGHTWEIGHT = "lightweight";
     public static final String EXTRA_LABEL = "label";
 
     private static final String CHANNEL_ID = "luoyue_chunker_worker";
@@ -70,15 +71,16 @@ public class ChunkerWorkerService extends Service {
         final String jarPath = intent.getStringExtra(EXTRA_JAR_PATH);
         final String initialReq = intent.getStringExtra(EXTRA_INITIAL_REQ);
         final String killJson = intent.getStringExtra(EXTRA_KILL_JSON);
-        final int maxHeapMb = Math.max(512, Math.min(2048, intent.getIntExtra(EXTRA_MAX_HEAP_MB, 1024)));
+        final int maxHeapMb = Math.max(384, Math.min(1280, intent.getIntExtra(EXTRA_MAX_HEAP_MB, 768)));
+        final boolean lightweight = intent.getBooleanExtra(EXTRA_LIGHTWEIGHT, false);
 
         // Write worker PID immediately so main process can monitor liveness & kill on cancel
         if (jobDir != null && !jobDir.isEmpty()) {
             writeTextQuiet(new File(jobDir, "worker.pid"), String.valueOf(Process.myPid()));
         }
 
-        Thread jvmThread = new Thread(null, () -> runJvm(jobDir, jreDir, jarPath, initialReq, killJson, maxHeapMb),
-                "chunker-jvm-boot", 4L * 1024L * 1024L);
+        Thread jvmThread = new Thread(null, () -> runJvm(jobDir, jreDir, jarPath, initialReq, killJson, maxHeapMb, lightweight),
+                "chunker-jvm-boot", 2L * 1024L * 1024L);
         jvmThread.start();
         return START_NOT_STICKY;
     }
@@ -119,7 +121,8 @@ public class ChunkerWorkerService extends Service {
             String jarPath,
             String initialReq,
             String killJson,
-            int maxHeapMb) {
+            int maxHeapMb,
+            boolean lightweight) {
         File jobFolder = new File(jobDir);
         File stderrFile = new File(jobFolder, "stderr.log");
         File exitFile = new File(jobFolder, "exit.json");
@@ -140,12 +143,21 @@ public class ChunkerWorkerService extends Service {
                 serverDir = new File(libDir, "client");
             }
             String nativeLibDir = getApplicationInfo().nativeLibraryDir;
-            String ldPath = serverDir.getAbsolutePath() + ":" + libDir.getAbsolutePath()
+            // Match PojavLauncher JREUtils.relocateLibPath exactly (keep serverDir FIRST so libjli avoids re-execve!)
+            String ldPath = serverDir.getAbsolutePath()
+                    + ":" + new File(libDir, "jli").getAbsolutePath()
+                    + ":" + libDir.getAbsolutePath()
+                    + ":/system/lib64:/vendor/lib64:/vendor/lib64/hw"
                     + (nativeLibDir != null && !nativeLibDir.isEmpty() ? (":" + nativeLibDir) : "");
+
+            String oldPath = System.getenv("PATH");
+            String newPath = new File(jreDir, "bin").getAbsolutePath()
+                    + (oldPath != null && !oldPath.isEmpty() ? (":" + oldPath) : ":/system/bin");
 
             ChunkerJvmBridge.nativeSetEnv("JAVA_HOME", jreDir);
             ChunkerJvmBridge.nativeSetEnv("HOME", getFilesDir().getAbsolutePath());
             ChunkerJvmBridge.nativeSetEnv("TMPDIR", tmpDir.getAbsolutePath());
+            ChunkerJvmBridge.nativeSetEnv("PATH", newPath);
             ChunkerJvmBridge.nativeSetEnv("LANG", "C.UTF-8");
             ChunkerJvmBridge.nativeSetEnv("LC_ALL", "C.UTF-8");
             ChunkerJvmBridge.nativeChdir(jobFolder.getAbsolutePath());
@@ -205,21 +217,51 @@ public class ChunkerWorkerService extends Service {
                 }
             }
 
+            // Preload any remaining helper libs inside jre/lib (matching PojavLauncher locateLibs)
+            File[] allLibFiles = libDir.listFiles();
+            if (allLibFiles != null) {
+                for (File f : allLibFiles) {
+                    String n = f.getName();
+                    if (!f.isFile() || !n.endsWith(".so") || loadedNames.contains(n)) continue;
+                    if (n.equals("libattach.so") || n.equals("libjdwp.so") || n.equals("libdt_socket.so")
+                            || n.equals("libsaproc.so") || n.equals("libsyslookup.so") || n.equals("libjawt.so")) {
+                        continue;
+                    }
+                    ChunkerJvmBridge.nativeDlopen(f.getAbsolutePath());
+                }
+            }
+
             // Persist boot diagnostics before handing over stdout/stderr to JLI_Launch
             writeTextQuiet(stderrFile, diag.toString());
 
             int cores = Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors()));
+            File hsErrFile = new File(jobFolder, "hs_err.log");
             List<String> args = new ArrayList<>();
-            args.add(new File(jreDir, "bin/java").getAbsolutePath());
+            args.add("java"); // PojavLauncher convention: argv[0] = "java" (NOT absolute bin/java)
+            args.add("-XX:+IgnoreUnrecognizedVMOptions");
+            args.add("-XX:-UsePerfData"); // Android forbids writing /tmp/hsperfdata_*
+            args.add("-XX:ErrorFile=" + hsErrFile.getAbsolutePath());
             args.add("-Djava.awt.headless=true");
             args.add("-Dfile.encoding=UTF-8");
             args.add("-Djava.home=" + jreDir);
             args.add("-Djava.io.tmpdir=" + tmpDir.getAbsolutePath());
             args.add("-Duser.home=" + getFilesDir().getAbsolutePath());
-            args.add("-Xms128m");
-            args.add("-Xmx" + maxHeapMb + "m");
-            args.add("-XX:+UseG1GC");
-            args.add("-XX:MaxGCPauseMillis=200");
+            args.add("-Dos.name=Linux");
+            args.add("-Dos.version=Android-" + Build.VERSION.RELEASE);
+            args.add("-Djdk.lang.Process.launchMechanism=FORK");
+            args.add("-XX:ReservedCodeCacheSize=64m");
+            args.add("-XX:CompressedClassSpaceSize=64m");
+            if (lightweight) {
+                args.add("-Xms64m");
+                args.add("-Xmx512m");
+                args.add("-XX:+UseSerialGC");
+                args.add("-XX:TieredStopAtLevel=1");
+            } else {
+                args.add("-Xms128m");
+                args.add("-Xmx" + maxHeapMb + "m");
+                args.add("-XX:+UseG1GC");
+                args.add("-XX:MaxGCPauseMillis=200");
+            }
             args.add("-XX:ActiveProcessorCount=" + cores);
             args.add("-cp");
             args.add(jarPath);
