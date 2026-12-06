@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
+  ArrowRightLeft,
   Award,
   BadgeCheck,
   Building2,
@@ -12,13 +13,21 @@ import {
   EyeOff,
   FileWarning,
   Loader2,
+  LogOut,
   RefreshCw,
   Send,
   ShieldCheck,
+  UserPlus,
   UserRound,
   WalletCards,
   X,
 } from "lucide-react";
+import {
+  formatAccountSubtitle,
+  formatRelativeLoginTime,
+  type SavedAccountSummary,
+} from "../../lib/saved-accounts";
+import { AccountHistoryAvatar } from "./auth-gate";
 import {
   APPEAL_REASONS,
   buildSettlementSteps,
@@ -38,6 +47,11 @@ interface AccountCenterModalProps {
   displayName: string;
   avatarUrl: string;
   developerLevelDisplay: string;
+  savedAccounts?: SavedAccountSummary[];
+  switchingAccountId?: string | null;
+  onSwitchSavedAccount?: (account: SavedAccountSummary) => Promise<{ ok: boolean; error?: string }>;
+  onRemoveSavedAccount?: (account: SavedAccountSummary) => Promise<void>;
+  onAddOtherAccount?: () => void;
   onOpenPeriodProfit?: () => void;
 }
 
@@ -49,6 +63,11 @@ export function AccountCenterModal({
   displayName,
   avatarUrl,
   developerLevelDisplay,
+  savedAccounts = [],
+  switchingAccountId = null,
+  onSwitchSavedAccount,
+  onRemoveSavedAccount,
+  onAddOtherAccount,
   onOpenPeriodProfit,
 }: AccountCenterModalProps) {
   const [activeTab, setActiveTab] = useState<AccountTab>("profile");
@@ -541,6 +560,114 @@ export function AccountCenterModal({
                     <dd>{profile.qq || profile.email || "--"}</dd>
                   </div>
                 </dl>
+
+                {onSwitchSavedAccount && (savedAccounts.length > 0 || onAddOtherAccount) ? (
+                  <section className="account-switcher-section" aria-label="多账号快速切换">
+                    <div className="account-switcher-head">
+                      <strong>
+                        <ArrowRightLeft size={14} aria-hidden="true" />
+                        本机已保存账号
+                        {savedAccounts.length > 0 ? (
+                          <span className="auth-recent-count">{savedAccounts.length}</span>
+                        ) : null}
+                      </strong>
+                      {onAddOtherAccount ? (
+                        <button
+                          type="button"
+                          className="account-switcher-add-btn"
+                          disabled={Boolean(switchingAccountId)}
+                          onClick={onAddOtherAccount}
+                        >
+                          <UserPlus size={13} aria-hidden="true" />
+                          登录其他账号
+                        </button>
+                      ) : null}
+                    </div>
+                    {savedAccounts.length > 0 ? (
+                      <ul className="account-switcher-list">
+                        {savedAccounts.map((acc) => {
+                          const isCurrent = Boolean(
+                            acc.isCurrent ||
+                              (profile.userId && acc.userId && acc.userId === profile.userId) ||
+                              (profile.urs && acc.urs && acc.urs.toLowerCase() === profile.urs.toLowerCase()),
+                          );
+                          const isSwitching = switchingAccountId === acc.id;
+                          return (
+                            <li
+                              key={acc.id}
+                              className={`account-switcher-item ${isCurrent ? "is-current" : ""} ${acc.expired ? "is-expired" : ""}`}
+                            >
+                              <AccountHistoryAvatar account={acc} size="sm" />
+                              <div className="account-switcher-info">
+                                <span className="account-switcher-name">
+                                  <strong>{acc.nickname}</strong>
+                                  {isCurrent ? (
+                                    <em className="auth-recent-badge is-current">当前</em>
+                                  ) : acc.expired ? (
+                                    <em className="auth-recent-badge is-expired">已过期</em>
+                                  ) : null}
+                                </span>
+                                <small>
+                                  {formatAccountSubtitle(acc)}
+                                  {acc.lastLoginAt ? ` · ${formatRelativeLoginTime(acc.lastLoginAt)}` : ""}
+                                </small>
+                              </div>
+                              <div className="account-switcher-actions">
+                                {isCurrent ? (
+                                  onAddOtherAccount ? (
+                                    <button
+                                      type="button"
+                                      className="account-switcher-btn is-subtle"
+                                      disabled={Boolean(switchingAccountId)}
+                                      onClick={onAddOtherAccount}
+                                      title="退出当前账号并返回登录页（保留历史记录）"
+                                    >
+                                      <LogOut size={12} aria-hidden="true" />
+                                      退出
+                                    </button>
+                                  ) : null
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="account-switcher-btn"
+                                      disabled={Boolean(switchingAccountId)}
+                                      onClick={async () => {
+                                        const res = await onSwitchSavedAccount(acc);
+                                        if (res.ok) {
+                                          onClose();
+                                        } else if (res.error) {
+                                          showToast(res.error);
+                                        }
+                                      }}
+                                    >
+                                      {isSwitching ? (
+                                        <Loader2 size={12} className="is-spinning" aria-hidden="true" />
+                                      ) : null}
+                                      {isSwitching ? "切换中" : acc.expired ? "重试" : "切换"}
+                                    </button>
+                                    {onRemoveSavedAccount ? (
+                                      <button
+                                        type="button"
+                                        className="auth-recent-remove is-compact"
+                                        disabled={Boolean(switchingAccountId)}
+                                        aria-label={`移除 ${acc.nickname}`}
+                                        title="从历史记录中移除"
+                                        onClick={() => void onRemoveSavedAccount(acc)}
+                                      >
+                                        <X size={13} aria-hidden="true" />
+                                      </button>
+                                    ) : null}
+                                  </>
+                                )}
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : null}
+                  </section>
+                ) : null}
               </div>
             ) : activeTab === "settlements" ? (
               /* TAB 2: OFFICIAL INCOME SETTLEMENTS */

@@ -197,7 +197,7 @@ function installDesktopBridges() {
           const verifyRes = await originalFetch("/api/session/cookie", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ cookie: `NTES_SESS=${res.ntesSess}` }),
+            body: JSON.stringify({ cookie: `NTES_SESS=${res.ntesSess}`, source: "cached_webview" }),
           });
           const verifyData = await verifyRes.json().catch(() => ({}));
           if (!verifyRes.ok || !verifyData?.ok) {
@@ -282,7 +282,7 @@ function installDesktopBridges() {
           const verifyRes = await originalFetch("/api/session/cookie", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ cookie: `NTES_SESS=${res.ntesSess}` }),
+            body: JSON.stringify({ cookie: `NTES_SESS=${res.ntesSess}`, source: "official" }),
           });
           const verifyData = await verifyRes.json().catch(() => ({}));
           if (!verifyRes.ok || !verifyData?.ok) {

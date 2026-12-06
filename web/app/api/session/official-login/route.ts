@@ -11,6 +11,7 @@ import {
   isLoopbackRequest,
   runOfficialLoginHelper,
 } from "../../../../lib/official-login-helper";
+import { recordSavedAccountSafe } from "../../../../lib/saved-accounts-store";
 
 export const dynamic = "force-dynamic";
 
@@ -87,10 +88,18 @@ export async function POST(request: Request) {
       );
     }
 
+    const user = extractData(userResult.data);
+    const accounts = await recordSavedAccountSafe({
+      token,
+      userRaw: user,
+      source: "cached_webview",
+    });
+
     return json(
       {
         ok: true,
-        user: extractData(userResult.data),
+        user,
+        accounts,
         source: "cached_webview",
       },
       {
@@ -207,10 +216,18 @@ export async function POST(request: Request) {
       );
     }
 
+    const user = extractData(userResult.data);
+    const accounts = await recordSavedAccountSafe({
+      token,
+      userRaw: user,
+      source: "official",
+    });
+
     return json(
       {
         ok: true,
-        user: extractData(userResult.data),
+        user,
+        accounts,
         source: result.source || "webview",
       },
       {

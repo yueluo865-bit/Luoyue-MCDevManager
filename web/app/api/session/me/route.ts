@@ -5,6 +5,10 @@ import {
   mcDevGet,
   unauthorized,
 } from "../../mcdev/_lib";
+import {
+  markSavedAccountExpiredByTokenSafe,
+  recordSavedAccountSafe,
+} from "../../../../lib/saved-accounts-store";
 
 export async function GET(request: Request) {
   const token = getSessionToken(request);
@@ -12,6 +16,9 @@ export async function GET(request: Request) {
 
   const userResult = await mcDevGet(token, "users/me");
   if (!userResult.ok) {
+    if (userResult.status === 401) {
+      await markSavedAccountExpiredByTokenSafe(token);
+    }
     return json(
       {
         ok: false,
@@ -21,8 +28,17 @@ export async function GET(request: Request) {
     );
   }
 
+  const user = extractData(userResult.data);
+  // Keep already-signed-in users automatically captured into local account history on upgrade.
+  await recordSavedAccountSafe({
+    token,
+    userRaw: user,
+    source: "restored",
+    refreshOnly: true,
+  });
+
   return json({
     ok: true,
-    user: extractData(userResult.data),
+    user,
   });
 }

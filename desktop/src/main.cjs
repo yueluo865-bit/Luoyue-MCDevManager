@@ -266,6 +266,7 @@ async function startInProcessServer() {
 
   process.env.NODE_ENV = "production";
   process.env.LUOYUE_DESKTOP_APP = "1";
+  process.env.LUOYUE_DATA_DIR = app.getPath("userData");
 
   const startedAt = new Date().toISOString();
   const buildId = "luoyue-desktop-inprocess";

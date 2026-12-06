@@ -9,6 +9,10 @@ import {
   useIncludeLobbyStats,
 } from "./income-settings";
 import { getFestivalThemeMeta, saveFestivalDecor } from "../lib/festival-decor";
+import {
+  extractSavedAccountMeta,
+  type SavedAccountSummary,
+} from "../lib/saved-accounts";
 
 const FestivalOverlay = lazy(() =>
   import("./components/festival-overlay").then((m) => ({ default: m.FestivalOverlay })),
@@ -88,6 +92,11 @@ export default function Home() {
   const [realtimeDay, setRealtimeDay] = useState(getShanghaiToday);
   const [error, setError] = useState("");
   const [authNotice, setAuthNotice] = useState("");
+  const [recentError, setRecentError] = useState("");
+  const [savedAccounts, setSavedAccounts] = useState<SavedAccountSummary[]>([]);
+  const [switchingAccountId, setSwitchingAccountId] = useState<string | null>(null);
+  const [removingAccountId, setRemovingAccountId] = useState<string | null>(null);
+  const [accountEpoch, setAccountEpoch] = useState(0);
   const [isBusy, setIsBusy] = useState(false);
   const [isOfficialBusy, setIsOfficialBusy] = useState(false);
   const [isReadingCookie, setIsReadingCookie] = useState(false);
@@ -101,6 +110,28 @@ export default function Home() {
   const periodLoadedWithLobbyRef = useRef<boolean | null>(null);
   const realtimeLoadedWithLobbyRef = useRef<boolean | null>(null);
   const officialAbortRef = useRef<AbortController | null>(null);
+
+  async function refreshSavedAccounts() {
+    try {
+      const res = await fetch("/api/session/accounts", {
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      if (!res.ok) return;
+      const payload = (await res.json().catch(() => null)) as
+        | { ok?: boolean; accounts?: SavedAccountSummary[] }
+        | null;
+      if (payload?.ok && Array.isArray(payload.accounts)) {
+        setSavedAccounts(payload.accounts);
+      }
+    } catch {
+      // Non-fatal: history stays optional if unavailable
+    }
+  }
+
+  useEffect(() => {
+    void refreshSavedAccounts();
+  }, [sessionUser]);
 
   useEffect(() => {
     if (sessionUser) return;
@@ -159,6 +190,12 @@ export default function Home() {
         setIncludeLobby(initialIncludeLobby);
         setSessionUser(cachedProfile.sessionUser);
         syncInitialData(realtimeDay);
+        // Silently touch /api/session/me once so upgraded sessions are recorded into account history.
+        void fetch("/api/session/me", { cache: "no-store", credentials: "same-origin" })
+          .then((res) => {
+            if (!cancelled && res.ok) void refreshSavedAccounts();
+          })
+          .catch(() => {});
         return;
       }
 
@@ -476,11 +513,125 @@ export default function Home() {
     window.localStorage.setItem(LOCAL_SESSION_HINT_KEY, "1");
     setCookieValue("");
     setAuthNotice("");
+    setRecentError("");
+    setError("");
+    realtimeInflightRef.current.clear();
+    periodLoadedWithLobbyRef.current = null;
+    realtimeLoadedWithLobbyRef.current = null;
+    setSyncData(null);
     setRealtimeData(null);
     setTodayRealtimeData(null);
     setYesterdayRealtimeData(null);
     setPeriodProfitData(null);
+    setAccountEpoch((prev) => prev + 1);
+    void refreshSavedAccounts();
     syncInitialData(realtimeDay);
+  }
+
+  async function switchSavedAccount(
+    account: SavedAccountSummary,
+  ): Promise<{ ok: boolean; error?: string }> {
+    setError("");
+    setAuthNotice("");
+    setRecentError("");
+    setSwitchingAccountId(account.id);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 25_000);
+    try {
+      const res = await fetch("/api/session/accounts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "switch", id: account.id }),
+        cache: "no-store",
+        credentials: "same-origin",
+        signal: controller.signal,
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        user?: SessionUser;
+        accounts?: SavedAccountSummary[];
+        code?: string;
+        error?: string;
+      };
+      if (Array.isArray(payload.accounts)) {
+        setSavedAccounts(payload.accounts);
+      }
+      if (!res.ok || !payload.ok || !payload.user) {
+        const msg =
+          payload.error ||
+          (res.status === 401
+            ? `账号「${account.nickname}」的登录态已过期，请重新登录`
+            : `切换账号「${account.nickname}」失败`);
+        setRecentError(msg);
+        return { ok: false, error: msg };
+      }
+      await finalizeAuthenticatedSession(controller.signal);
+      return { ok: true };
+    } catch (switchErr) {
+      const msg =
+        switchErr instanceof Error && switchErr.name === "AbortError"
+          ? "切换账号超时，请确认网络正常后重试"
+          : switchErr instanceof Error
+            ? switchErr.message
+            : "切换账号失败";
+      setRecentError(msg);
+      return { ok: false, error: msg };
+    } finally {
+      window.clearTimeout(timeout);
+      setSwitchingAccountId(null);
+    }
+  }
+
+  async function removeSavedAccount(account: SavedAccountSummary) {
+    setRecentError("");
+    setRemovingAccountId(account.id);
+    try {
+      const res = await fetch(
+        `/api/session/accounts?id=${encodeURIComponent(account.id)}`,
+        {
+          method: "DELETE",
+          cache: "no-store",
+          credentials: "same-origin",
+        },
+      );
+      const payload = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        accounts?: SavedAccountSummary[];
+        error?: string;
+      };
+      if (res.ok && payload.ok && Array.isArray(payload.accounts)) {
+        setSavedAccounts(payload.accounts);
+      } else if (payload.error) {
+        setRecentError(payload.error);
+      }
+    } catch {
+      setRecentError("移除历史账号失败，请重试");
+    } finally {
+      setRemovingAccountId(null);
+    }
+  }
+
+  async function clearAllSavedAccounts() {
+    setRecentError("");
+    try {
+      const res = await fetch("/api/session/accounts?all=1", {
+        method: "DELETE",
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        accounts?: SavedAccountSummary[];
+        error?: string;
+      };
+      if (res.ok && payload.ok) {
+        setSavedAccounts(Array.isArray(payload.accounts) ? payload.accounts : []);
+      } else if (payload.error) {
+        setRecentError(payload.error);
+      }
+    } catch {
+      setRecentError("清空历史账号失败，请重试");
+    }
   }
 
   async function submitLogin() {
@@ -650,6 +801,8 @@ export default function Home() {
     await fetch("/api/session/logout", { method: "POST", credentials: "same-origin" });
     clearCachedSessionProfile();
     realtimeInflightRef.current.clear();
+    periodLoadedWithLobbyRef.current = null;
+    realtimeLoadedWithLobbyRef.current = null;
     setSessionUser(null);
     setSyncData(null);
     setRealtimeData(null);
@@ -658,7 +811,9 @@ export default function Home() {
     setPeriodProfitData(null);
     setError("");
     setAuthNotice("");
+    setRecentError("");
     window.localStorage.removeItem(LOCAL_SESSION_HINT_KEY);
+    void refreshSavedAccounts();
   }
 
   const festivalLayer = festivalDecor.enabled ? (
@@ -675,11 +830,15 @@ export default function Home() {
           cookieValue={cookieValue}
           error={error}
           notice={authNotice}
+          recentError={recentError}
           isBusy={isBusy}
           isOfficialBusy={isOfficialBusy}
           isReadingCookie={isReadingCookie}
           officialSupported={officialSupported}
           officialSupportReason={officialSupportReason}
+          savedAccounts={savedAccounts}
+          switchingAccountId={switchingAccountId}
+          removingAccountId={removingAccountId}
           festivalEnabled={festivalDecor.enabled}
           festivalShortName={festivalMeta.shortName}
           festivalName={festivalMeta.name}
@@ -689,15 +848,29 @@ export default function Home() {
           onCookieValueChange={(val) => {
             setCookieValue(val);
             if (authNotice) setAuthNotice("");
+            if (recentError) setRecentError("");
           }}
           onSubmit={submitLogin}
-          onOfficialLogin={({ fresh }) => void runOfficialLoginAction("login", fresh)}
-          onQuickOfficialLogin={() => void runOfficialLoginAction("quick_login", false)}
-          onReadOfficialCookie={() => void readOfficialCookie()}
+          onOfficialLogin={({ fresh }) => {
+            setRecentError("");
+            void runOfficialLoginAction("login", fresh);
+          }}
+          onQuickOfficialLogin={() => {
+            setRecentError("");
+            void runOfficialLoginAction("quick_login", false);
+          }}
+          onReadOfficialCookie={() => {
+            setRecentError("");
+            void readOfficialCookie();
+          }}
           onCancelOfficial={cancelOfficialLogin}
+          onSwitchSavedAccount={(account) => void switchSavedAccount(account)}
+          onRemoveSavedAccount={(account) => void removeSavedAccount(account)}
+          onClearSavedAccounts={() => void clearAllSavedAccounts()}
           onEnterGuestTools={() => {
             setError("");
             setAuthNotice("");
+            setRecentError("");
             setGuestToolsMode(true);
           }}
         />
@@ -705,10 +878,15 @@ export default function Home() {
     );
   }
 
+  const activeAccountKey = sessionUser
+    ? `${extractSavedAccountMeta(sessionUser).id}-${accountEpoch}`
+    : "guest";
+
   return (
     <>
       {festivalLayer}
       <Dashboard
+        key={activeAccountKey}
         guestToolsOnly={!sessionUser && guestToolsMode}
         error={error}
         includeLobby={includeLobby}
@@ -723,6 +901,10 @@ export default function Home() {
         realtimeDay={realtimeDay}
         sessionUser={sessionUser ?? { nickname: "本地工具模式" }}
         syncData={syncData}
+        savedAccounts={savedAccounts}
+        switchingAccountId={switchingAccountId}
+        onSwitchSavedAccount={switchSavedAccount}
+        onRemoveSavedAccount={removeSavedAccount}
         onIncludeLobbyChange={handleIncludeLobbyChange}
         onLogout={() => {
           if (!sessionUser && guestToolsMode) {

@@ -21,6 +21,7 @@ import java.io.OutputStream;
 public class NetEaseHttpBridge {
     public static final String PREFS_NAME = "mcdev_prefs";
     public static final String KEY_NTES_SESS = "ntes_sess_token";
+    public static final String KEY_SAVED_ACCOUNTS = "saved_accounts_json_v1";
 
     private final MainActivity activity;
     private final SharedPreferences prefs;
@@ -43,6 +44,16 @@ public class NetEaseHttpBridge {
     @JavascriptInterface
     public void clearToken() {
         prefs.edit().remove(KEY_NTES_SESS).apply();
+    }
+
+    @JavascriptInterface
+    public String getSavedAccountsJson() {
+        return prefs.getString(KEY_SAVED_ACCOUNTS, "");
+    }
+
+    @JavascriptInterface
+    public void saveSavedAccountsJson(String json) {
+        prefs.edit().putString(KEY_SAVED_ACCOUNTS, json == null ? "" : json).apply();
     }
 
     @JavascriptInterface

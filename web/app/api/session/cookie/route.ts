@@ -5,12 +5,14 @@ import {
   normalizeNtesSess,
   setSessionCookie,
 } from "../../mcdev/_lib";
+import { normalizeSavedAccountSource } from "../../../../lib/saved-accounts";
+import { recordSavedAccountSafe } from "../../../../lib/saved-accounts-store";
 
 export async function POST(request: Request) {
-  let payload: { cookie?: unknown };
+  let payload: { cookie?: unknown; source?: unknown };
 
   try {
-    payload = (await request.json()) as { cookie?: unknown };
+    payload = (await request.json()) as { cookie?: unknown; source?: unknown };
   } catch {
     return json({ ok: false, error: "请求体不是有效 JSON" }, { status: 400 });
   }
@@ -31,10 +33,19 @@ export async function POST(request: Request) {
     );
   }
 
+  const user = extractData(userResult.data);
+  const source = normalizeSavedAccountSource(payload.source, "cookie");
+  const accounts = await recordSavedAccountSafe({
+    token,
+    userRaw: user,
+    source,
+  });
+
   return json(
     {
       ok: true,
-      user: extractData(userResult.data),
+      user,
+      accounts,
     },
     {
       headers: {

@@ -1171,6 +1171,17 @@ export default function IncomeSettings({
                     </strong>
                   </a>
                 </div>
+
+                <figure className="about-mascot-showcase" aria-label="落月小彩蛋">
+                  <img
+                    src="/images/opensource-mascot.jpg"
+                    alt="哈？"
+                    width={800}
+                    height={703}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
               </div>
             </section>
 

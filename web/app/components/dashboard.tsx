@@ -81,6 +81,7 @@ import { downloadPeriodProfitPdf, downloadRealtimeIncomePdf } from "../mcdev/pdf
 import { CommunityPanel } from "./community-panel";
 import type { SelfTestUploadHandoff } from "../../lib/mcdev-release-types";
 import type { SelfTestBuildResult } from "../../lib/selftest-types";
+import type { SavedAccountSummary } from "../../lib/saved-accounts";
 
 const AccountCenterModal = lazy(() => import("./account-center-modal").then((m) => ({ default: m.AccountCenterModal })));
 const ChunkerPanel = lazy(() => import("./chunker-panel").then((m) => ({ default: m.ChunkerPanel })));
@@ -124,6 +125,10 @@ export function Dashboard({
   sessionUser,
   includeLobby,
   syncData,
+  savedAccounts = [],
+  switchingAccountId = null,
+  onSwitchSavedAccount,
+  onRemoveSavedAccount,
   realtimeData: rawRealtimeData,
   todayRealtimeData: rawTodayRealtimeData,
   yesterdayRealtimeData: rawYesterdayRealtimeData,
@@ -146,6 +151,10 @@ export function Dashboard({
   sessionUser: SessionUser;
   includeLobby: boolean;
   syncData: SyncPayload | null;
+  savedAccounts?: SavedAccountSummary[];
+  switchingAccountId?: string | null;
+  onSwitchSavedAccount?: (account: SavedAccountSummary) => Promise<{ ok: boolean; error?: string }>;
+  onRemoveSavedAccount?: (account: SavedAccountSummary) => Promise<void>;
   realtimeData: RealtimePayload | null;
   todayRealtimeData: RealtimePayload | null;
   yesterdayRealtimeData: RealtimePayload | null;
@@ -906,7 +915,7 @@ export function Dashboard({
                   aria-hidden="true"
                 />
               </button>
-              <button className="icon-button" title="退出登录" aria-label="退出登录" onClick={onLogout}>
+              <button className="icon-button" title="切换 / 退出账号" aria-label="切换或退出账号" onClick={onLogout}>
                 <LogOut size={18} aria-hidden="true" />
               </button>
             </>
@@ -2114,6 +2123,14 @@ export function Dashboard({
             displayName={displayName}
             avatarUrl={avatarUrl}
             developerLevelDisplay={developerLevelDisplay}
+            savedAccounts={savedAccounts}
+            switchingAccountId={switchingAccountId}
+            onSwitchSavedAccount={onSwitchSavedAccount}
+            onRemoveSavedAccount={onRemoveSavedAccount}
+            onAddOtherAccount={() => {
+              setIsAccountCenterOpen(false);
+              onLogout();
+            }}
             onOpenPeriodProfit={() => {
               closePeriodHistory();
               setActiveSection("period-profit");

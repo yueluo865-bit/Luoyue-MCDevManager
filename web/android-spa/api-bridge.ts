@@ -9,6 +9,12 @@ import {
 import * as sessionMe from "../app/api/session/me/route";
 import * as sessionCookie from "../app/api/session/cookie/route";
 import * as sessionLogout from "../app/api/session/logout/route";
+import * as sessionAccounts from "../app/api/session/accounts/route";
+import {
+  getSavedAccountById as getAndroidSavedAccountById,
+  recordSavedAccountSafe as recordAndroidSavedAccountSafe,
+  STORAGE_ACCOUNTS_FALLBACK_KEY,
+} from "./saved-accounts-android";
 import * as mcdevSync from "../app/api/mcdev/sync/route";
 import * as mcdevRealtime from "../app/api/mcdev/realtime-income/route";
 import * as mcdevPeriod from "../app/api/mcdev/period-profit/route";
@@ -26,6 +32,8 @@ type AndroidBridgeApi = {
   getSavedToken?: () => string;
   saveToken?: (token: string) => void;
   clearToken?: () => void;
+  getSavedAccountsJson?: () => string;
+  saveSavedAccountsJson?: (json: string) => void;
   readOfficialCookie?: () => string;
   openOfficialLogin?: (fresh: boolean) => void;
   cancelOfficialLogin?: () => void;
@@ -419,8 +427,14 @@ async function handleAndroidOfficialLogin(request: Request, method: string): Pro
       );
     }
     writeStoredToken(cached);
+    const user = extractData(userRes.data);
+    const accounts = await recordAndroidSavedAccountSafe({
+      token: cached,
+      userRaw: user,
+      source: "cached_webview",
+    });
     return json(
-      { ok: true, user: extractData(userRes.data), source: "cached_webview" },
+      { ok: true, user, accounts, source: "cached_webview" },
       { headers: { "Set-Cookie": setSessionCookie(cached, false) } },
     );
   }
@@ -478,8 +492,14 @@ async function handleAndroidOfficialLogin(request: Request, method: string): Pro
     );
   }
   writeStoredToken(token);
+  const user = extractData(userRes.data);
+  const accounts = await recordAndroidSavedAccountSafe({
+    token,
+    userRaw: user,
+    source: "official",
+  });
   return json(
-    { ok: true, user: extractData(userRes.data), source: "webview" },
+    { ok: true, user, accounts, source: "webview" },
     { headers: { "Set-Cookie": setSessionCookie(token, false) } },
   );
 }
@@ -536,7 +556,7 @@ async function handleAndroidCacheRoute(method: string): Promise<Response> {
   try {
     for (let i = 0; i < window.localStorage.length; i++) {
       const k = window.localStorage.key(i);
-      if (!k || k === STORAGE_FALLBACK_KEY) continue;
+      if (!k || k === STORAGE_FALLBACK_KEY || k === STORAGE_ACCOUNTS_FALLBACK_KEY) continue;
       const v = window.localStorage.getItem(k) || "";
       bytes += (k.length + v.length) * 2;
       keys += 1;
@@ -546,6 +566,7 @@ async function handleAndroidCacheRoute(method: string): Promise<Response> {
   if (method === "POST") {
     const keepPrefixes = [
       STORAGE_FALLBACK_KEY,
+      STORAGE_ACCOUNTS_FALLBACK_KEY,
       "luoyue-platform-name",
       "luoyue-color-theme",
       "luoyue-ui-style",
@@ -613,6 +634,7 @@ const ROUTE_TABLE: Record<string, RouteModule> = {
   "/api/session/me": sessionMe,
   "/api/session/cookie": sessionCookie,
   "/api/session/logout": sessionLogout,
+  "/api/session/accounts": sessionAccounts,
   "/api/mcdev/sync": mcdevSync,
   "/api/mcdev/realtime-income": mcdevRealtime,
   "/api/mcdev/period-profit": mcdevPeriod,
@@ -874,16 +896,27 @@ export function installAndroidApiBridge() {
         );
         try {
           let cookieCandidate = "";
+          let switchAccountId = "";
           if (pathname === "/api/session/cookie" && method === "POST" && typeof init?.body === "string") {
             try {
               const parsed = JSON.parse(init.body) as { cookie?: unknown };
               cookieCandidate = normalizeNtesSess(parsed?.cookie);
+            } catch {}
+          } else if (pathname === "/api/session/accounts" && method === "POST" && typeof init?.body === "string") {
+            try {
+              const parsed = JSON.parse(init.body) as { id?: unknown };
+              switchAccountId = typeof parsed?.id === "string" ? parsed.id.trim() : "";
             } catch {}
           }
           const res = await handler(req);
           syncSessionCookieFromResponse(res);
           if (pathname === "/api/session/cookie" && method === "POST" && res.ok && cookieCandidate) {
             writeStoredToken(cookieCandidate);
+          } else if (pathname === "/api/session/accounts" && method === "POST" && res.ok && switchAccountId) {
+            const switched = await getAndroidSavedAccountById(switchAccountId);
+            if (switched?.token) {
+              writeStoredToken(switched.token);
+            }
           } else if (pathname === "/api/session/logout" && method === "POST") {
             writeStoredToken("");
           }

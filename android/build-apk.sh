@@ -18,8 +18,8 @@ APKSIGNER="$BUILD_TOOLS/apksigner"
 
 OUT_DIR="${1:-$APP_DIR/../release}"
 mkdir -p "$OUT_DIR"
-VERSION_CODE=12
-VERSION_NAME="2.0.10"
+VERSION_CODE=13
+VERSION_NAME="2.1.0"
 FINAL_APK="$OUT_DIR/Luoyue-MCDevManager-Android-v${VERSION_NAME}.apk"
 
 if [ ! -f "$XZ_JAR" ]; then
@@ -59,6 +59,9 @@ WWW_DIR="$APP_DIR/assets/www"
 mkdir -p "$WWW_DIR"
 cp "$WEB_PROJECT/public/favicon.svg" "$WWW_DIR/favicon.svg"
 cp -R "$WEB_PROJECT/public/cookie-guides" "$WWW_DIR/cookie-guides"
+if [ -d "$WEB_PROJECT/public/images" ]; then
+  cp -R "$WEB_PROJECT/public/images" "$WWW_DIR/images"
+fi
 mkdir -p "$WWW_DIR/fonts" "$WWW_DIR/cube3d/font"
 cp "$WEB_PROJECT/public/fonts/minecraft-bold.otf" "$WEB_PROJECT/public/fonts/minecraft-regular.otf" "$WEB_PROJECT/public/fonts/minecraft-yen.ttf" "$WEB_PROJECT/public/fonts/minecraft-yen-bold.ttf" "$WWW_DIR/fonts/"
 cp -R "$WEB_PROJECT/public/cube3d/materials" "$WWW_DIR/cube3d/materials"

@@ -8,10 +8,10 @@ import { patchWindowsExe } from "./patch-win-exe.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DESKTOP_ROOT = path.resolve(__dirname, "..");
-const WEB_PROJECT = process.env.LUOYUE_WEB_DIR || path.resolve(ROOT, "../web");
-const RELEASE_DIR = process.env.LUOYUE_RELEASE_DIR || path.resolve(ROOT, "../release");
+const WEB_PROJECT = process.env.LUOYUE_WEB_DIR || path.resolve(DESKTOP_ROOT, "../web");
+const RELEASE_DIR = process.env.LUOYUE_RELEASE_DIR || path.resolve(DESKTOP_ROOT, "../release");
 const ELECTRON_VER = "35.7.5";
-const APP_VERSION = "1.0.4";
+const APP_VERSION = "1.0.5";
 const APP_DISPLAY_NAME = "Luoyue MCDevManager";
 const SEVEN_ZIP = path.join(WEB_PROJECT, ".runtime", "7zip", "7zz");
 
@@ -125,7 +125,7 @@ function patchMacInfoPlist(plistPath) {
   setOrAdd("CFBundleIdentifier", "string", "com.luoyue.mcdevmanager.desktop");
   setOrAdd("CFBundleIconFile", "string", "AppIcon");
   setOrAdd("CFBundleShortVersionString", "string", APP_VERSION);
-  setOrAdd("CFBundleVersion", "string", "104");
+  setOrAdd("CFBundleVersion", "string", "105");
   setOrAdd("LSApplicationCategoryType", "string", "public.app-category.developer-tools");
   setOrAdd("NSLocationUsageDescription", "string", "Luoyue MCDevManager 用于获取您所在城市的实时天气信息。");
   setOrAdd("NSLocalNetworkUsageDescription", "string", "Luoyue MCDevManager 使用本机回环端口提供开发者后台与本地工具服务。");

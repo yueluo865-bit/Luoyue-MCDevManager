@@ -25,15 +25,15 @@
 
 ## 快速下载与安装
 
-前往本仓库右侧 **[Releases 页面](../../releases/latest)** 下载对应平台安装包：
+前往本仓库右侧 **[Releases 最新版页面](../../releases/latest)** 下载对应平台安装包，也可在 **[全部历史版本](../../releases)** 中随时回看与下载往期版本（如 `v1.0.4`）：
 
 | 平台版本 | 文件名 | 大小 | 适用设备与特性 |
 | :--- | :--- | :---: | :--- |
-| **macOS 桌面 App** | `Luoyue-MCDevManager-macOS-arm64-v1.0.4.dmg` | ~163 MB | Apple Silicon（M 系列芯片）Mac；内置原生登录窗口与 7-Zip/FFmpeg 引擎，开箱即用 |
-| **Windows x64 App** | `Luoyue-MCDevManager-Windows-x64-v1.0.4.zip` | ~178 MB | 标准 Intel / AMD 64 位 Windows 10/11；免安装，解压后双击 `Luoyue MCDevManager.exe` 即用 |
-| **Windows ARM64 App** | `Luoyue-MCDevManager-Windows-arm64-v1.0.4.zip` | ~178 MB | **Apple Silicon Mac 上的 Parallels / VMware Windows 11 ARM 虚拟机**及骁龙 ARM 笔记本（原生零转译） |
-| **Android 手机/平板 APK** | `Luoyue-MCDevManager-Android-v2.0.10.apk` | ~3.2 MB | Android ARM64 手机与平板；支持按需下载 Chunker 存档转换、竖屏全屏邮件阅读、原生官方扫码/短信登录、本地定位天气 |
-| **Web 本地开源版** | `Luoyue-MCDevManager-Web-v1.0.0.zip` | ~165 MB | macOS / Windows / Linux 通用；内置便携 Node.js，双击脚本即可在 `http://localhost:3000` 运行 |
+| **macOS 桌面 App** | `Luoyue-MCDevManager-macOS-arm64-v1.0.5.dmg` | ~164 MB | Apple Silicon（M 系列芯片）Mac；支持多账号历史快速切换、原生登录窗口与 7-Zip/FFmpeg 引擎 |
+| **Windows x64 App** | `Luoyue-MCDevManager-Windows-x64-v1.0.5.zip` | ~179 MB | 标准 Intel / AMD 64 位 Windows 10/11；免安装，解压后双击 `Luoyue MCDevManager.exe` 即用 |
+| **Windows ARM64 App** | `Luoyue-MCDevManager-Windows-arm64-v1.0.5.zip` | ~179 MB | **Apple Silicon Mac 上的 Parallels / VMware Windows 11 ARM 虚拟机**及骁龙 ARM 笔记本（原生零转译） |
+| **Android 手机/平板 APK** | `Luoyue-MCDevManager-Android-v2.1.0.apk` | ~3.2 MB | Android ARM64 手机与平板；支持多账号快速切换、按需下载 Chunker 存档转换、竖屏全屏邮件阅读与定位天气 |
+| **Web 本地开源版** | `Luoyue-MCDevManager-Web-v1.0.5.zip` | ~165 MB | macOS / Windows / Linux 通用；内置便携 Node.js，双击脚本即可在 `http://localhost:3000` 运行 |
 
 ### 安装注意事项
 
@@ -48,10 +48,11 @@
 
 ## 核心功能图文详解
 
-### 1. 快速登录与免登直进模式
+### 1. 快速登录、多账号切换与免登直进模式
 
 ![登录与免登入口](./docs/images/01-login.png)
 
+- **多账号历史保留与一键快速切换（v1.0.5 新增）**：自动在本机安全保留最近登录过的开发者账号（最多 12 个，按最近使用时间排序并自动去重）；**退出登录不会清空历史记录**，返回登录界面或打开「账号中心 → 个人信息」即可直接点击历史账号快速切换，支持过期状态提示、单条移除与一键清空。Web/桌面端凭据保存在本机用户目录私有文件（`0600` 权限，仅限 `localhost` 同源访问，原始 `NTES_SESS` 不暴露给前端脚本），Android 端保存在应用私有 `SharedPreferences`。
 - **网易官方窗口登录（推荐）**：桌面端与 Android 端直接弹出独立官方登录窗口加载 `mcdev.webapp.163.com`，完整支持**账号密码、短信验证与扫码登录**；检测到登录完成后自动关闭窗口并回传会话。
 - **Cookie 登录（高级/备用）**：支持粘贴 `NTES_SESS=...` 或完整 Cookie，按 `Ctrl/⌘ + Enter` 校验提交，并内置多平台图文获取教程。
 - **免登模式**：点击卡片底部的 **「不登录，仅使用本地杂项工具 → 直接进入」**，无需网易开发者账号，即可离线使用四大本地创作工具。

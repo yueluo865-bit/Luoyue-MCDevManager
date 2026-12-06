@@ -1,5 +1,6 @@
 import { json, setSessionCookie } from "../../mcdev/_lib";
 import { loginWithPassword } from "../../mcdev/_netease-login";
+import { recordSavedAccountSafe } from "../../../../lib/saved-accounts-store";
 
 export async function POST(request: Request) {
   let payload: { email?: unknown; password?: unknown };
@@ -18,10 +19,16 @@ export async function POST(request: Request) {
 
   try {
     const login = await loginWithPassword(email, password);
+    const accounts = await recordSavedAccountSafe({
+      token: login.token,
+      userRaw: login.user,
+      source: "password",
+    });
     return json(
       {
         ok: true,
         user: login.user,
+        accounts,
       },
       {
         headers: {

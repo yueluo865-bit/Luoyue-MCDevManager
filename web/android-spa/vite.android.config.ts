@@ -15,9 +15,16 @@ export default defineConfig({
     postcss: PROJECT_ROOT,
   },
   resolve: {
-    alias: {
-      "@": PROJECT_ROOT,
-    },
+    alias: [
+      {
+        find: /^(?:.*\/)?lib\/saved-accounts-store(?:\.ts)?$/,
+        replacement: path.join(__dirname, "saved-accounts-android.ts"),
+      },
+      {
+        find: "@",
+        replacement: PROJECT_ROOT,
+      },
+    ],
   },
   define: {
     "process.env.DEBUG_MCDEV_LOGS": JSON.stringify("0"),

@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Download,
   Eye,
+  History,
   KeyRound,
   Loader2,
   LockKeyhole,
@@ -14,15 +15,62 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
+  Trash2,
   WalletCards,
   Wrench,
   X,
 } from "lucide-react";
 import { COLOR_THEME_KEY, resolveColorTheme, type ColorTheme } from "../../lib/color-theme";
+import {
+  formatAccountSubtitle,
+  formatLoginSourceLabel,
+  formatRelativeLoginTime,
+  getAccountInitials,
+  shortStableHash,
+  type SavedAccountSummary,
+} from "../../lib/saved-accounts";
 import { integrationEndpoints } from "../mcdev/types";
 import { LiquidGlassEffects, StatusTile } from "./dashboard-widgets";
 
 export type AuthLoginTab = "official" | "cookie";
+
+const AVATAR_TONES = ["blue", "teal", "amber", "violet", "rose", "emerald"] as const;
+
+export function AccountHistoryAvatar({
+  account,
+  size = "md",
+}: {
+  account: Pick<SavedAccountSummary, "id" | "nickname" | "avatarUrl">;
+  size?: "sm" | "md";
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [account.avatarUrl]);
+
+  const toneIndex = parseInt(shortStableHash(account.id).slice(0, 4), 16) % AVATAR_TONES.length;
+  const tone = AVATAR_TONES[Number.isFinite(toneIndex) ? toneIndex : 0];
+
+  return (
+    <span
+      className={`auth-recent-avatar is-${size} tone-${tone}`}
+      aria-hidden="true"
+    >
+      {account.avatarUrl && !imgFailed ? (
+        <img
+          src={account.avatarUrl}
+          alt=""
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          onError={() => setImgFailed(true)}
+        />
+      ) : (
+        getAccountInitials(account.nickname)
+      )}
+    </span>
+  );
+}
 
 function AuthThemeToggle() {
   const [theme, setTheme] = useState<ColorTheme>("light");
@@ -66,11 +114,15 @@ export function AuthGate({
   cookieValue,
   error,
   notice,
+  recentError = "",
   isBusy,
   isOfficialBusy,
   isReadingCookie,
   officialSupported,
   officialSupportReason,
+  savedAccounts = [],
+  switchingAccountId = null,
+  removingAccountId = null,
   festivalEnabled = false,
   festivalShortName = "节日",
   festivalName = "节日装饰",
@@ -81,16 +133,23 @@ export function AuthGate({
   onQuickOfficialLogin,
   onReadOfficialCookie,
   onCancelOfficial,
+  onSwitchSavedAccount,
+  onRemoveSavedAccount,
+  onClearSavedAccounts,
   onEnterGuestTools,
 }: {
   cookieValue: string;
   error: string;
   notice?: string;
+  recentError?: string;
   isBusy: boolean;
   isOfficialBusy: boolean;
   isReadingCookie: boolean;
   officialSupported: boolean;
   officialSupportReason?: string;
+  savedAccounts?: SavedAccountSummary[];
+  switchingAccountId?: string | null;
+  removingAccountId?: string | null;
   festivalEnabled?: boolean;
   festivalShortName?: string;
   festivalName?: string;
@@ -101,6 +160,9 @@ export function AuthGate({
   onQuickOfficialLogin: () => void;
   onReadOfficialCookie: () => void;
   onCancelOfficial: () => void;
+  onSwitchSavedAccount?: (account: SavedAccountSummary) => void;
+  onRemoveSavedAccount?: (account: SavedAccountSummary) => void;
+  onClearSavedAccounts?: () => void;
   onEnterGuestTools: () => void;
 }) {
   const [activeTab, setActiveTab] = useState<AuthLoginTab>(
@@ -108,6 +170,7 @@ export function AuthGate({
   );
   const [freshSession, setFreshSession] = useState(true);
   const [showCookieGuide, setShowCookieGuide] = useState(false);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
 
   // If capability check resolves asynchronously as unsupported, gently fall back to Cookie tab
   useEffect(() => {
@@ -116,8 +179,15 @@ export function AuthGate({
     }
   }, [officialSupported, activeTab]);
 
+  useEffect(() => {
+    if (savedAccounts.length === 0 && confirmClearAll) {
+      setConfirmClearAll(false);
+    }
+  }, [savedAccounts.length, confirmClearAll]);
+
   const hasCookieInput = cookieValue.trim().length > 0;
-  const anyBusy = isBusy || isOfficialBusy || isReadingCookie;
+  const isSwitchingAccount = Boolean(switchingAccountId);
+  const anyBusy = isBusy || isOfficialBusy || isReadingCookie || isSwitchingAccount;
 
   return (
     <main className="auth-shell">
@@ -191,6 +261,151 @@ export function AuthGate({
             <span><ServerCog size={12} aria-hidden="true" />本地服务端代理</span>
           </div>
         </header>
+
+        {savedAccounts.length > 0 ? (
+          <>
+            <section className="auth-recent-accounts" aria-label="最近登录账号">
+              <div className="auth-recent-head">
+                <div className="auth-recent-title">
+                  <History size={14} aria-hidden="true" />
+                  <strong>最近登录账号</strong>
+                  <span className="auth-recent-count">{savedAccounts.length}</span>
+                </div>
+                {onClearSavedAccounts ? (
+                  confirmClearAll ? (
+                    <div className="auth-recent-clear-group">
+                      <button
+                        type="button"
+                        className="auth-recent-clear-btn is-confirm"
+                        disabled={anyBusy}
+                        onClick={() => {
+                          setConfirmClearAll(false);
+                          onClearSavedAccounts();
+                        }}
+                      >
+                        确认清空
+                      </button>
+                      <button
+                        type="button"
+                        className="auth-recent-clear-btn"
+                        disabled={anyBusy}
+                        onClick={() => setConfirmClearAll(false)}
+                      >
+                        取消
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="auth-recent-clear-btn"
+                      disabled={anyBusy}
+                      title="清空本机保存的历史登录账号"
+                      onClick={() => setConfirmClearAll(true)}
+                    >
+                      <Trash2 size={12} aria-hidden="true" />
+                      清空
+                    </button>
+                  )
+                ) : null}
+              </div>
+
+              <ul className="auth-recent-list" aria-label="点击账号快速切换登录">
+                {savedAccounts.map((account, index) => {
+                  const isThisSwitching = switchingAccountId === account.id;
+                  const isThisRemoving = removingAccountId === account.id;
+                  const subtitle = formatAccountSubtitle(account);
+                  const relTime = formatRelativeLoginTime(account.lastLoginAt);
+                  const sourceLabel = formatLoginSourceLabel(account.loginSource);
+                  return (
+                    <li
+                      key={account.id}
+                      className={`auth-recent-item ${isThisSwitching ? "is-switching" : ""} ${account.expired ? "is-expired" : ""}`}
+                    >
+                      <button
+                        type="button"
+                        className="auth-recent-main"
+                        disabled={anyBusy || isThisRemoving}
+                        title={
+                          account.expired
+                            ? `重新验证或登录 ${account.nickname}`
+                            : `快速切换到 ${account.nickname}`
+                        }
+                        onClick={() => onSwitchSavedAccount?.(account)}
+                      >
+                        <AccountHistoryAvatar account={account} size="md" />
+                        <span className="auth-recent-info">
+                          <span className="auth-recent-name-row">
+                            <strong>{account.nickname}</strong>
+                            {account.expired ? (
+                              <em className="auth-recent-badge is-expired">已过期</em>
+                            ) : index === 0 ? (
+                              <em className="auth-recent-badge is-latest">上次登录</em>
+                            ) : null}
+                          </span>
+                          <span className="auth-recent-meta">
+                            <span>{subtitle}</span>
+                            {relTime ? (
+                              <>
+                                <i aria-hidden="true">·</i>
+                                <span>{relTime}</span>
+                              </>
+                            ) : null}
+                            <i aria-hidden="true">·</i>
+                            <span>{sourceLabel}</span>
+                          </span>
+                        </span>
+                        <span className="auth-recent-action">
+                          {isThisSwitching ? (
+                            <>
+                              <Loader2 size={14} className="is-spinning" aria-hidden="true" />
+                              <span>切换中</span>
+                            </>
+                          ) : account.expired ? (
+                            <>
+                              <RefreshCw size={13} aria-hidden="true" />
+                              <span>重试</span>
+                            </>
+                          ) : (
+                            <>
+                              <span>登录</span>
+                              <ArrowRight size={13} aria-hidden="true" />
+                            </>
+                          )}
+                        </span>
+                      </button>
+                      {onRemoveSavedAccount ? (
+                        <button
+                          type="button"
+                          className="auth-recent-remove"
+                          disabled={anyBusy || isThisRemoving}
+                          title={`移除 ${account.nickname} 的历史记录`}
+                          aria-label={`移除 ${account.nickname} 的历史记录`}
+                          onClick={() => onRemoveSavedAccount(account)}
+                        >
+                          {isThisRemoving ? (
+                            <Loader2 size={13} className="is-spinning" aria-hidden="true" />
+                          ) : (
+                            <X size={14} aria-hidden="true" />
+                          )}
+                        </button>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {recentError ? (
+                <p className="auth-recent-alert" role="alert" aria-live="polite">
+                  {recentError}
+                </p>
+              ) : null}
+            </section>
+
+            <div className="auth-section-divider" role="separator">
+              <span>或登录其他账号</span>
+            </div>
+          </>
+        ) : null}
 
         <div className="auth-tabs" role="tablist" aria-label="登录方式">
           <button
