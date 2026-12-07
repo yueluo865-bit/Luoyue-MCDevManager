@@ -1,7 +1,7 @@
 {
   "name": "mcdevmanager-desktop",
   "productName": "Luoyue MCDevManager",
-  "version": "1.0.5",
+  "version": "2.2.0",
   "description": "网易我的世界开发者后台与本地工具箱桌面客户端",
   "main": "main.cjs",
   "private": true

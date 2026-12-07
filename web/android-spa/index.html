@@ -10,13 +10,54 @@
     <script>
       (function () {
         try {
-          var t = localStorage.getItem("luoyue-color-theme") || "auto";
-          var dark = t === "dark" || (t !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-          document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-          var s = localStorage.getItem("luoyue-ui-style") || "apple";
-          document.documentElement.setAttribute("data-ui-style", s);
-          var p = localStorage.getItem("luoyue-apple-palette") || "blue";
-          document.documentElement.setAttribute("data-apple-palette", p);
+          // 1. Synchronously restore persisted user preferences from Android SharedPreferences
+          //    before first paint so theme, UI style, palette, ratio, and lobby toggle never reset.
+          var bridge = window.AndroidBridge;
+          if (bridge && typeof bridge.getWebPrefsJson === "function") {
+            var rawPrefs = bridge.getWebPrefsJson() || "";
+            if (rawPrefs && rawPrefs.trim()) {
+              var parsed = JSON.parse(rawPrefs);
+              var data = parsed && typeof parsed === "object" && parsed.data && typeof parsed.data === "object"
+                ? parsed.data
+                : parsed;
+              if (data && typeof data === "object" && !Array.isArray(data)) {
+                var keys = Object.keys(data);
+                for (var i = 0; i < keys.length; i++) {
+                  var k = keys[i];
+                  var v = data[k];
+                  if (typeof k === "string" && typeof v === "string") {
+                    try { localStorage.setItem(k, v); } catch (ignore) {}
+                  }
+                }
+              }
+            }
+          }
+
+          // 2. Apply color theme (matches lib/color-theme.ts)
+          var rawTheme = localStorage.getItem("luoyue-color-theme");
+          var sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var resolvedTheme = rawTheme === "light" || rawTheme === "dark" ? rawTheme : (sysDark ? "dark" : "light");
+          document.documentElement.dataset.theme = resolvedTheme;
+
+          // 3. Apply UI style & Apple palette (matches lib/ui-style.ts)
+          var rawStyle = localStorage.getItem("luoyue-ui-style");
+          var rawPalette = localStorage.getItem("luoyue-apple-palette");
+          var validStyles = ["apple", "windows", "win7", "material", "brutalist", "terminal", "mc"];
+          var validPalettes = ["default", "linear", "warm", "minecraft", "nord"];
+          var legacyPalettes = ["linear", "warm", "minecraft", "nord"];
+          var ds = document.documentElement.dataset;
+          delete ds.uiStyle;
+          delete ds.applePalette;
+          if (rawStyle && legacyPalettes.indexOf(rawStyle) !== -1) {
+            ds.applePalette = rawStyle;
+          } else {
+            var style = rawStyle && validStyles.indexOf(rawStyle) !== -1 ? rawStyle : "apple";
+            if (style !== "apple") {
+              ds.uiStyle = style;
+            } else if (rawPalette && rawPalette !== "default" && validPalettes.indexOf(rawPalette) !== -1) {
+              ds.applePalette = rawPalette;
+            }
+          }
         } catch (e) {}
       })();
     </script>

@@ -1,6 +1,6 @@
 {
   "name": "mcdevmanager-web",
-  "version": "1.0.5",
+  "version": "2.2.0",
   "description": "Local web dashboard and developer toolkit for NetEase Minecraft creators (Windows & macOS)",
   "license": "MIT",
   "private": true,

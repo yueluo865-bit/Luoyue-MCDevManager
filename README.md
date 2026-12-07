@@ -25,15 +25,15 @@
 
 ## 快速下载与安装
 
-前往本仓库右侧 **[Releases 最新版页面](../../releases/latest)** 下载对应平台安装包，也可在 **[全部历史版本](../../releases)** 中随时回看与下载往期版本（如 `v1.0.4`）：
+前往本仓库右侧 **[Releases 最新版页面](../../releases/latest)** 下载对应平台安装包，也可在 **[全部历史版本](../../releases)** 中随时回看与下载往期版本（如 `v1.0.5`、`v1.0.4`）：
 
 | 平台版本 | 文件名 | 大小 | 适用设备与特性 |
 | :--- | :--- | :---: | :--- |
-| **macOS 桌面 App** | `Luoyue-MCDevManager-macOS-arm64-v1.0.5.dmg` | ~164 MB | Apple Silicon（M 系列芯片）Mac；支持多账号历史快速切换、原生登录窗口与 7-Zip/FFmpeg 引擎 |
-| **Windows x64 App** | `Luoyue-MCDevManager-Windows-x64-v1.0.5.zip` | ~179 MB | 标准 Intel / AMD 64 位 Windows 10/11；免安装，解压后双击 `Luoyue MCDevManager.exe` 即用 |
-| **Windows ARM64 App** | `Luoyue-MCDevManager-Windows-arm64-v1.0.5.zip` | ~179 MB | **Apple Silicon Mac 上的 Parallels / VMware Windows 11 ARM 虚拟机**及骁龙 ARM 笔记本（原生零转译） |
-| **Android 手机/平板 APK** | `Luoyue-MCDevManager-Android-v2.1.0.apk` | ~3.2 MB | Android ARM64 手机与平板；支持多账号快速切换、按需下载 Chunker 存档转换、竖屏全屏邮件阅读与定位天气 |
-| **Web 本地开源版** | `Luoyue-MCDevManager-Web-v1.0.5.zip` | ~165 MB | macOS / Windows / Linux 通用；内置便携 Node.js，双击脚本即可在 `http://localhost:3000` 运行 |
+| **macOS 桌面 App** | `Luoyue-MCDevManager-macOS-arm64-v2.2.0.dmg` | ~164 MB | Apple Silicon（M 系列芯片）Mac；全新流金弯月萌娃图标、多账号快速切换、原生登录窗口与 7-Zip/FFmpeg 引擎 |
+| **Windows x64 App** | `Luoyue-MCDevManager-Windows-x64-v2.2.0.zip` | ~179 MB | 标准 Intel / AMD 64 位 Windows 10/11；免安装，解压后双击 `Luoyue MCDevManager.exe` 即用 |
+| **Windows ARM64 App** | `Luoyue-MCDevManager-Windows-arm64-v2.2.0.zip` | ~179 MB | **Apple Silicon Mac 上的 Parallels / VMware Windows 11 ARM 虚拟机**及骁龙 ARM 笔记本（原生零转译） |
+| **Android 手机/平板 APK** | `Luoyue-MCDevManager-Android-v2.2.0.apk` | ~3.5 MB | Android ARM64 手机与平板；修复重启设置重置、全新自适应图标、多账号快速切换、按需下载 Chunker 存档转换与竖屏邮件 |
+| **Web 本地开源版** | `Luoyue-MCDevManager-Web-v2.2.0.zip` | ~166 MB | macOS / Windows / Linux 通用；内置便携 Node.js，双击脚本即可在 `http://localhost:3000` 运行 |
 
 ### 安装注意事项
 

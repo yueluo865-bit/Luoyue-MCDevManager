@@ -34,6 +34,8 @@ type AndroidBridgeApi = {
   clearToken?: () => void;
   getSavedAccountsJson?: () => string;
   saveSavedAccountsJson?: (json: string) => void;
+  getWebPrefsJson?: () => string;
+  saveWebPrefsJson?: (json: string) => void;
   readOfficialCookie?: () => string;
   openOfficialLogin?: (fresh: boolean) => void;
   cancelOfficialLogin?: () => void;
@@ -57,8 +59,147 @@ declare global {
 
 const STORAGE_FALLBACK_KEY = "mcdev_android_ntes_sess_v1";
 
+const PERSISTED_PREF_KEYS = new Set<string>([
+  "luoyue-color-theme",
+  "luoyue-ui-style",
+  "luoyue-apple-palette",
+  "luoyue-income-display-ratio",
+  "luoyue-include-lobby-stats",
+  "luoyue_festival_decor_v1",
+  "luoyue_christmas_decor_v1",
+  "luoyue_community_replies_v1",
+  "luoyue-platform-name",
+]);
+
+function isPersistedPrefKey(key: string): boolean {
+  if (!key) return false;
+  return PERSISTED_PREF_KEYS.has(key) || key.startsWith("luoyue-platform-name");
+}
+
 function getBridge(): AndroidBridgeApi | null {
   return typeof window !== "undefined" && window.AndroidBridge ? window.AndroidBridge : null;
+}
+
+/**
+ * Mirror all user preferences (appearance style, palette, light/dark theme,
+ * display ratio, include-lobby toggle, festival decor, custom workspace name,
+ * and quick reply presets) into Android native SharedPreferences so settings
+ * survive restarts, port fallback changes, APK upgrades, and WebView cache clears.
+ */
+function installAndroidPrefsPersistenceBridge() {
+  const bridge = getBridge();
+  if (!bridge?.getWebPrefsJson || !bridge?.saveWebPrefsJson || typeof window === "undefined") return;
+
+  let storage: Storage;
+  try {
+    storage = window.localStorage;
+  } catch {
+    return;
+  }
+
+  const storageProto = Object.getPrototypeOf(storage) as Storage | null;
+  const origSetItem = (storageProto?.setItem || storage.setItem).bind(storage);
+  const origRemoveItem = (storageProto?.removeItem || storage.removeItem).bind(storage);
+  const origClear = (storageProto?.clear || storage.clear).bind(storage);
+
+  const collectLocalPrefs = (): Record<string, string> => {
+    const data: Record<string, string> = {};
+    try {
+      for (let i = 0; i < storage.length; i += 1) {
+        const k = storage.key(i);
+        if (!k || !isPersistedPrefKey(k)) continue;
+        const v = storage.getItem(k);
+        if (typeof v === "string") data[k] = v;
+      }
+    } catch {}
+    return data;
+  };
+
+  const flushToNative = () => {
+    try {
+      const payload = JSON.stringify({
+        _v: 1,
+        updatedAt: Date.now(),
+        data: collectLocalPrefs(),
+      });
+      bridge.saveWebPrefsJson?.(payload);
+    } catch {
+      // Non-fatal
+    }
+  };
+
+  // Hydrate from native SharedPreferences (authoritative when snapshot exists)
+  try {
+    const raw = (bridge.getWebPrefsJson() || "").trim();
+    if (raw) {
+      const parsed = JSON.parse(raw) as { _v?: unknown; data?: unknown } | Record<string, unknown>;
+      const isVersioned = Boolean(parsed && typeof parsed === "object" && "_v" in parsed && parsed.data && typeof parsed.data === "object");
+      const dataObj = isVersioned
+        ? ((parsed as { data: Record<string, unknown> }).data)
+        : (parsed as Record<string, unknown>);
+      if (dataObj && typeof dataObj === "object" && !Array.isArray(dataObj)) {
+        const nativeKeys = new Set<string>();
+        for (const [k, v] of Object.entries(dataObj)) {
+          if (isPersistedPrefKey(k) && typeof v === "string") {
+            nativeKeys.add(k);
+            if (storage.getItem(k) !== v) {
+              origSetItem(k, v);
+            }
+          }
+        }
+        // If user explicitly cleared a key (e.g. switched theme back to "system"), remove stale origin copy.
+        if (isVersioned) {
+          const stale: string[] = [];
+          for (let i = 0; i < storage.length; i += 1) {
+            const k = storage.key(i);
+            if (k && isPersistedPrefKey(k) && !nativeKeys.has(k)) {
+              stale.push(k);
+            }
+          }
+          for (const k of stale) origRemoveItem(k);
+        }
+      }
+    } else {
+      // First launch after upgrading: migrate any existing localStorage preferences into SharedPreferences.
+      const existing = collectLocalPrefs();
+      if (Object.keys(existing).length > 0) {
+        flushToNative();
+      }
+    }
+  } catch {
+    // Ignore malformed snapshot and overwrite on next preference save
+  }
+
+  // Intercept subsequent localStorage mutations on the active window.localStorage
+  if (storageProto) {
+    const rawProtoSet = storageProto.setItem;
+    const rawProtoRemove = storageProto.removeItem;
+    const rawProtoClear = storageProto.clear;
+
+    try {
+      storageProto.setItem = function patchedSetItem(this: Storage, key: string, value: string) {
+        rawProtoSet.call(this, key, value);
+        if (this === storage && isPersistedPrefKey(String(key))) {
+          flushToNative();
+        }
+      };
+      storageProto.removeItem = function patchedRemoveItem(this: Storage, key: string) {
+        rawProtoRemove.call(this, key);
+        if (this === storage && isPersistedPrefKey(String(key))) {
+          flushToNative();
+        }
+      };
+      storageProto.clear = function patchedClear(this: Storage) {
+        rawProtoClear.call(this);
+        if (this === storage) {
+          flushToNative();
+        }
+      };
+    } catch {
+      // Fallback: ignore if WebView freezes Storage.prototype
+      void origClear;
+    }
+  }
 }
 
 function readStoredToken(): string {
@@ -573,7 +714,10 @@ async function handleAndroidCacheRoute(method: string): Promise<Response> {
       "luoyue-apple-palette",
       "luoyue-income-display-ratio",
       "luoyue-include-lobby-stats",
-      "luoyue-festival-decor",
+      "luoyue_festival_decor",
+      "luoyue_christmas_decor",
+      "luoyue_community_replies",
+      "luoyue_mcdevmanager_had_session",
     ];
     try {
       const toRemove: string[] = [];
@@ -655,6 +799,7 @@ export function installAndroidApiBridge() {
   if (installed || typeof window === "undefined") return;
   installed = true;
 
+  installAndroidPrefsPersistenceBridge();
   installNativeGeolocationBridge();
 
   const originalFetch = window.fetch.bind(window);

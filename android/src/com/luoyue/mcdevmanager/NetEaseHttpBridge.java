@@ -22,6 +22,7 @@ public class NetEaseHttpBridge {
     public static final String PREFS_NAME = "mcdev_prefs";
     public static final String KEY_NTES_SESS = "ntes_sess_token";
     public static final String KEY_SAVED_ACCOUNTS = "saved_accounts_json_v1";
+    public static final String KEY_WEB_PREFS = "web_prefs_json_v1";
 
     private final MainActivity activity;
     private final SharedPreferences prefs;
@@ -38,12 +39,12 @@ public class NetEaseHttpBridge {
 
     @JavascriptInterface
     public void saveToken(String token) {
-        prefs.edit().putString(KEY_NTES_SESS, token == null ? "" : token.trim()).apply();
+        prefs.edit().putString(KEY_NTES_SESS, token == null ? "" : token.trim()).commit();
     }
 
     @JavascriptInterface
     public void clearToken() {
-        prefs.edit().remove(KEY_NTES_SESS).apply();
+        prefs.edit().remove(KEY_NTES_SESS).commit();
     }
 
     @JavascriptInterface
@@ -53,7 +54,17 @@ public class NetEaseHttpBridge {
 
     @JavascriptInterface
     public void saveSavedAccountsJson(String json) {
-        prefs.edit().putString(KEY_SAVED_ACCOUNTS, json == null ? "" : json).apply();
+        prefs.edit().putString(KEY_SAVED_ACCOUNTS, json == null ? "" : json).commit();
+    }
+
+    @JavascriptInterface
+    public String getWebPrefsJson() {
+        return prefs.getString(KEY_WEB_PREFS, "");
+    }
+
+    @JavascriptInterface
+    public void saveWebPrefsJson(String json) {
+        prefs.edit().putString(KEY_WEB_PREFS, json == null ? "" : json).commit();
     }
 
     @JavascriptInterface

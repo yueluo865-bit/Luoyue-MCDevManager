@@ -15,6 +15,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URL;
@@ -48,9 +49,33 @@ public class LocalAssetServer {
         this.chunkerServer = chunkerServer;
     }
 
+    // Keep a deterministic loopback port across restarts so WebView localStorage
+    // keeps the exact same origin (http://127.0.0.1:<port>) instead of resetting preferences.
+    private static final int PREFERRED_PORT_START = 47281;
+    private static final int PREFERRED_PORT_END = 47300;
+
     public int start() throws IOException {
         if (running && port > 0) return port;
-        serverSocket = new ServerSocket(0, 64, InetAddress.getByName("127.0.0.1"));
+        InetAddress loopback = InetAddress.getByName("127.0.0.1");
+        ServerSocket bound = null;
+        for (int candidate = PREFERRED_PORT_START; candidate <= PREFERRED_PORT_END; candidate++) {
+            ServerSocket attempt = new ServerSocket();
+            try {
+                attempt.setReuseAddress(true);
+                attempt.bind(new InetSocketAddress(loopback, candidate), 64);
+                bound = attempt;
+                break;
+            } catch (IOException ignored) {
+                try {
+                    attempt.close();
+                } catch (IOException ignoredClose) {
+                }
+            }
+        }
+        if (bound == null) {
+            bound = new ServerSocket(0, 64, loopback);
+        }
+        serverSocket = bound;
         port = serverSocket.getLocalPort();
         running = true;
         acceptThread = new Thread(() -> {
